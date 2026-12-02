@@ -533,7 +533,7 @@ export default function ChallengePage({ boardKey, userId }) {
                         className="item-list__stars"
                         aria-label={`${reward.cost}점`}
                       >
-                        {'★'.repeat(reward.cost)}
+                        별*{reward.cost}
                       </span>
                     </div>
                     {isChallenger ? (
