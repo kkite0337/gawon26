@@ -397,8 +397,23 @@ input {
   flex-direction: column;
 }
 
+.item-list__inline {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.65rem;
+  min-width: 0;
+}
+
 .item-list__name {
   font-weight: 600;
+}
+
+.item-list__stars {
+  color: var(--leaf-mid);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  font-size: 0.95rem;
 }
 
 .item-list__meta {

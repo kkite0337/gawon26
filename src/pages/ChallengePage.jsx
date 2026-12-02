@@ -322,9 +322,14 @@ export default function ChallengePage({ boardKey, userId }) {
               const done = Boolean(checks[challenge.id])
               return (
                 <li key={challenge.id} className="item-list__row">
-                  <div>
-                    <div className="item-list__name">{challenge.name}</div>
-                    <div className="item-list__meta">{challenge.points}점</div>
+                  <div className="item-list__inline">
+                    <span className="item-list__name">{challenge.name}</span>
+                    <span
+                      className="item-list__stars"
+                      aria-label={`${challenge.points}점`}
+                    >
+                      {'★'.repeat(challenge.points)}
+                    </span>
                   </div>
                   {isVerifier ? (
                     <button
@@ -335,11 +340,9 @@ export default function ChallengePage({ boardKey, userId }) {
                     >
                       {done ? '완료' : '체크'}
                     </button>
-                  ) : (
-                    <span className={done ? 'status-tag status-tag--done' : 'status-tag'}>
-                      {done ? '완료' : '대기'}
-                    </span>
-                  )}
+                  ) : done ? (
+                    <span className="status-tag status-tag--done">완료</span>
+                  ) : null}
                 </li>
               )
             })}
