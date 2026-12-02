@@ -435,7 +435,7 @@ export default function ChallengePage({ boardKey, userId }) {
         <div className="challenge__col">
           <div className="panel-card">
             <div className="panel-card__head">
-              <h3 className="section-title">챌린지 항목</h3>
+              <h3 className="section-title">챌린지 목록</h3>
               {isVerifier ? (
                 <div className="panel-card__actions">
                   <button
