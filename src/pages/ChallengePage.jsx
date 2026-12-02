@@ -495,7 +495,7 @@ export default function ChallengePage({ boardKey, userId }) {
                         />
                       </label>
                     </div>
-                  ) : (
+                  ) : isVerifier ? (
                     <div className="item-list__inline">
                       <span className="item-list__name">{challenge.name}</span>
                       <span
@@ -505,6 +505,8 @@ export default function ChallengePage({ boardKey, userId }) {
                         {'★'.repeat(challenge.points)}
                       </span>
                     </div>
+                  ) : (
+                    <span className="item-list__name">{challenge.name}</span>
                   )}
                   {editing && isVerifier ? (
                     <button
@@ -525,7 +527,14 @@ export default function ChallengePage({ boardKey, userId }) {
                     >
                       체크
                     </button>
-                  ) : null}
+                  ) : (
+                    <span
+                      className="item-list__stars item-list__stars--end"
+                      aria-label={`${challenge.points}점`}
+                    >
+                      {'★'.repeat(challenge.points)}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>

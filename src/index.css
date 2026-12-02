@@ -510,6 +510,12 @@ input {
   font-size: 0.95rem;
 }
 
+.item-list__stars--end {
+  flex-shrink: 0;
+  min-width: 2.5rem;
+  text-align: right;
+}
+
 .item-list__meta {
   margin-top: 0.15rem;
   color: var(--ink-muted);
