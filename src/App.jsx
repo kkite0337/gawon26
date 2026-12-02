@@ -3,9 +3,14 @@ import { getSession, signInWithId, signOut } from './lib/auth'
 import { supabase, supabaseConfigured } from './lib/supabase'
 
 const NOTE_ID = 'main'
+const TABS = [
+  { id: 'challenge', label: '챌린지' },
+  { id: 'tbd', label: '미정' },
+]
 
 export default function App() {
   const [session, setSession] = useState(() => getSession())
+  const [tab, setTab] = useState('tbd')
   const [id, setId] = useState('')
   const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState('')
@@ -108,6 +113,7 @@ export default function App() {
     try {
       const next = signInWithId(id, password)
       setSession(next)
+      setTab('tbd')
     } catch (error) {
       setAuthError(error.message || '로그인에 실패했습니다.')
     } finally {
@@ -121,6 +127,7 @@ export default function App() {
     setContent('')
     setUpdatedBy('')
     setAuthError('')
+    setTab('tbd')
   }
 
   if (session) {
@@ -128,37 +135,64 @@ export default function App() {
       <main className="workspace">
         <div className="login__backdrop" aria-hidden="true" />
         <div className="login__grain" aria-hidden="true" />
+
         <header className="workspace__bar">
           <h1 className="workspace__brand">
             gawon<span>26</span>
           </h1>
           <div className="workspace__meta">
-            <span className={`sync-pill sync-pill--${syncState}`}>
-              {syncLabel(syncState)}
-            </span>
+            {tab === 'tbd' ? (
+              <span className={`sync-pill sync-pill--${syncState}`}>
+                {syncLabel(syncState)}
+              </span>
+            ) : null}
             <button type="button" className="text-btn" onClick={handleSignOut}>
               Sign out
             </button>
           </div>
         </header>
-        <section className="workspace__panel">
-          <label className="field-label" htmlFor="note">
-            Shared note
-          </label>
-          <textarea
-            id="note"
-            className="note"
-            value={content}
-            onChange={handleNoteChange}
-            spellCheck={false}
-          />
-          <p className="workspace__hint">
-            {updatedBy
-              ? `마지막 수정: ${updatedBy}`
-              : '여러 기기에서 동시에 열면 실시간으로 맞춰집니다.'}
-          </p>
-          {authError ? <p className="form-error">{authError}</p> : null}
-        </section>
+
+        <nav className="tabnav" aria-label="페이지">
+          {TABS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={
+                tab === item.id ? 'tabnav__item tabnav__item--active' : 'tabnav__item'
+              }
+              onClick={() => setTab(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        {tab === 'challenge' ? (
+          <section className="workspace__panel">
+            <h2 className="page-title">챌린지</h2>
+            <p className="workspace__hint">아직 비어 있는 페이지입니다.</p>
+          </section>
+        ) : (
+          <section className="workspace__panel">
+            <h2 className="page-title">미정</h2>
+            <label className="field-label" htmlFor="note">
+              Shared board
+            </label>
+            <textarea
+              id="note"
+              className="note"
+              value={content}
+              onChange={handleNoteChange}
+              spellCheck={false}
+            />
+            <p className="workspace__hint">
+              {updatedBy
+                ? `마지막 수정: ${updatedBy}`
+                : '여러 기기에서 동시에 열면 실시간으로 맞춰집니다.'}
+            </p>
+            {authError ? <p className="form-error">{authError}</p> : null}
+          </section>
+        )}
       </main>
     )
   }

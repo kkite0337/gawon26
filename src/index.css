@@ -247,12 +247,53 @@ input {
   text-underline-offset: 0.18em;
 }
 
+.tabnav {
+  position: relative;
+  width: min(48rem, 100%);
+  margin: 1.35rem auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.15rem;
+  align-items: center;
+}
+
+.tabnav__item {
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  padding: 0.55rem 1rem;
+  font-family: var(--font-body);
+  font-size: 0.98rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 999px;
+}
+
+.tabnav__item--active {
+  background: var(--leaf);
+  color: var(--ivory);
+}
+
+.tabnav__item:focus-visible {
+  outline: 2px solid var(--leaf-mid);
+  outline-offset: 2px;
+}
+
 .workspace__panel {
   position: relative;
   width: min(48rem, 100%);
-  margin: 1.75rem auto 0;
+  margin: 1.35rem auto 0;
   display: grid;
   gap: 0.75rem;
+}
+
+.page-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3.5vw, 2rem);
+  font-weight: 700;
+  color: var(--leaf);
+  letter-spacing: -0.02em;
 }
 
 .field-label {
