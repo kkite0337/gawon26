@@ -4,7 +4,8 @@ import { supabase, supabaseConfigured } from './lib/supabase'
 
 const NOTE_ID = 'main'
 const TABS = [
-  { id: 'challenge', label: '챌린지' },
+  { id: 'g-challenge', label: 'G챌린지' },
+  { id: 'w-challenge', label: 'W챌린지' },
   { id: 'tbd', label: '미정' },
 ]
 
@@ -167,12 +168,21 @@ export default function App() {
           ))}
         </nav>
 
-        {tab === 'challenge' ? (
+        {tab === 'g-challenge' ? (
           <section className="workspace__panel">
-            <h2 className="page-title">챌린지</h2>
+            <h2 className="page-title">G챌린지</h2>
             <p className="workspace__hint">아직 비어 있는 페이지입니다.</p>
           </section>
-        ) : (
+        ) : null}
+
+        {tab === 'w-challenge' ? (
+          <section className="workspace__panel">
+            <h2 className="page-title">W챌린지</h2>
+            <p className="workspace__hint">아직 비어 있는 페이지입니다.</p>
+          </section>
+        ) : null}
+
+        {tab === 'tbd' ? (
           <section className="workspace__panel">
             <h2 className="page-title">미정</h2>
             <label className="field-label" htmlFor="note">
@@ -192,7 +202,7 @@ export default function App() {
             </p>
             {authError ? <p className="form-error">{authError}</p> : null}
           </section>
-        )}
+        ) : null}
       </main>
     )
   }
