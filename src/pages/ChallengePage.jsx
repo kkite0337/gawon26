@@ -323,9 +323,14 @@ export default function ChallengePage({ boardKey, userId }) {
                 const canClaim = isChallenger && points >= reward.cost
                 return (
                   <li key={reward.id} className="item-list__row">
-                    <div>
-                      <div className="item-list__name">{reward.name}</div>
-                      <div className="item-list__meta">{reward.cost}점</div>
+                    <div className="item-list__inline">
+                      <span className="item-list__name">{reward.name}</span>
+                      <span
+                        className="item-list__stars"
+                        aria-label={`${reward.cost}점`}
+                      >
+                        {'★'.repeat(reward.cost)}
+                      </span>
                     </div>
                     {isChallenger ? (
                       <button
