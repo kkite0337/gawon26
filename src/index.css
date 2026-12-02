@@ -516,6 +516,14 @@ input {
   text-align: right;
 }
 
+.item-list__end {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
 .item-list__meta {
   margin-top: 0.15rem;
   color: var(--ink-muted);
