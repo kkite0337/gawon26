@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { signInWithId, signOut } from './lib/auth'
+import { getSession, signInWithId, signOut } from './lib/auth'
 import { supabase, supabaseConfigured } from './lib/supabase'
 
 const NOTE_ID = 'main'
 
 export default function App() {
-  const [session, setSession] = useState(null)
-  const [bootstrapping, setBootstrapping] = useState(true)
+  const [session, setSession] = useState(() => getSession())
   const [id, setId] = useState('')
   const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState('')
@@ -18,36 +17,10 @@ export default function App() {
   const usernameRef = useRef('user')
 
   useEffect(() => {
-    if (!supabase) {
-      setBootstrapping(false)
-      return
-    }
-
-    let active = true
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return
-      setSession(data.session)
-      setBootstrapping(false)
-    })
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => {
-      setSession(next)
-    })
-
-    return () => {
-      active = false
-      listener.subscription.unsubscribe()
-    }
-  }, [])
-
-  useEffect(() => {
     if (!supabase || !session) return
 
     let active = true
-    usernameRef.current =
-      session.user.user_metadata?.username ||
-      session.user.email?.split('@')[0] ||
-      'user'
+    usernameRef.current = session.id
 
     async function loadNote() {
       setSyncState('loading')
@@ -128,12 +101,13 @@ export default function App() {
     queueSave(next)
   }
 
-  async function handleSubmit(event) {
+  function handleSubmit(event) {
     event.preventDefault()
     setAuthError('')
     setAuthBusy(true)
     try {
-      await signInWithId(id, password)
+      const next = signInWithId(id, password)
+      setSession(next)
     } catch (error) {
       setAuthError(error.message || '로그인에 실패했습니다.')
     } finally {
@@ -141,25 +115,12 @@ export default function App() {
     }
   }
 
-  async function handleSignOut() {
+  function handleSignOut() {
+    signOut()
+    setSession(null)
+    setContent('')
+    setUpdatedBy('')
     setAuthError('')
-    try {
-      await signOut()
-      setContent('')
-      setUpdatedBy('')
-    } catch (error) {
-      setAuthError(error.message || '로그아웃에 실패했습니다.')
-    }
-  }
-
-  if (bootstrapping) {
-    return (
-      <main className="login">
-        <div className="login__backdrop" aria-hidden="true" />
-        <div className="login__grain" aria-hidden="true" />
-        <p className="status-line">불러오는 중…</p>
-      </main>
-    )
   }
 
   if (session) {
@@ -230,7 +191,7 @@ export default function App() {
               value={id}
               onChange={(event) => setId(event.target.value)}
               required
-              disabled={!supabaseConfigured || authBusy}
+              disabled={authBusy}
             />
           </div>
 
@@ -244,17 +205,13 @@ export default function App() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               required
-              disabled={!supabaseConfigured || authBusy}
+              disabled={authBusy}
             />
           </div>
 
           {authError ? <p className="form-error">{authError}</p> : null}
 
-          <button
-            className="login__submit"
-            type="submit"
-            disabled={!supabaseConfigured || authBusy}
-          >
+          <button className="login__submit" type="submit" disabled={authBusy}>
             {authBusy ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
