@@ -560,9 +560,7 @@ export default function ChallengePage({ boardKey, userId }) {
                       >
                         선택
                       </button>
-                    ) : (
-                      <span className="status-tag">목록</span>
-                    )}
+                    ) : null}
                   </li>
                 )
               })}
