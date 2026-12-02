@@ -234,14 +234,7 @@ export default function ChallengePage({ boardKey, userId }) {
   return (
     <section className="workspace__panel challenge">
       <div className="challenge__header">
-        <div>
-          <h2 className="page-title">{roles.title}</h2>
-          <p className="workspace__hint">
-            {isChallenger
-              ? `${roles.challengerName} 화면 · ${roles.verifierName}가 체크·승인합니다`
-              : `${roles.verifierName} 화면 · ${roles.challengerName}의 챌린지를 확인합니다`}
-          </p>
-        </div>
+        <h2 className="page-title">{roles.title}</h2>
         <div className="points-badge" aria-label="누적 점수">
           <span className="points-badge__label">누적 점수</span>
           <strong className="points-badge__value">{points}</strong>
@@ -251,8 +244,10 @@ export default function ChallengePage({ boardKey, userId }) {
       {error ? <p className="form-error">{error}</p> : null}
 
       {isVerifier && pendingVouchers.length > 0 ? (
-        <div className="use-requests">
-          <h3 className="section-title">보상권 사용 요청</h3>
+        <div className="panel-card use-requests">
+          <div className="panel-card__head">
+            <h3 className="section-title">보상권 사용 요청</h3>
+          </div>
           <ul className="item-list">
             {pendingVouchers.map((voucher) => (
               <li key={voucher.id} className="item-list__row item-list__row--request">
@@ -286,37 +281,43 @@ export default function ChallengePage({ boardKey, userId }) {
 
       <div className="challenge__grid">
         <div className="challenge__col">
-          <h3 className="section-title">챌린지 항목</h3>
-          <ul className="item-list">
-            {CHALLENGES.map((challenge) => (
-              <li key={challenge.id} className="item-list__row">
-                <div className="item-list__inline">
-                  <span className="item-list__name">{challenge.name}</span>
-                  <span
-                    className="item-list__stars"
-                    aria-label={`${challenge.points}점`}
-                  >
-                    {'★'.repeat(challenge.points)}
-                  </span>
-                </div>
-                {isVerifier ? (
-                  <button
-                    type="button"
-                    className="chip-btn chip-btn--primary"
-                    disabled={busy}
-                    onClick={() => void completeChallenge(challenge)}
-                  >
-                    체크
-                  </button>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+          <div className="panel-card">
+            <div className="panel-card__head">
+              <h3 className="section-title">챌린지 항목</h3>
+            </div>
+            <ul className="item-list">
+              {CHALLENGES.map((challenge) => (
+                <li key={challenge.id} className="item-list__row">
+                  <div className="item-list__inline">
+                    <span className="item-list__name">{challenge.name}</span>
+                    <span
+                      className="item-list__stars"
+                      aria-label={`${challenge.points}점`}
+                    >
+                      {'★'.repeat(challenge.points)}
+                    </span>
+                  </div>
+                  {isVerifier ? (
+                    <button
+                      type="button"
+                      className="chip-btn chip-btn--primary"
+                      disabled={busy}
+                      onClick={() => void completeChallenge(challenge)}
+                    >
+                      체크
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
         <div className="challenge__col challenge__col--right">
-          <div>
-            <h3 className="section-title">보상 목록</h3>
+          <div className="panel-card">
+            <div className="panel-card__head">
+              <h3 className="section-title">보상 목록</h3>
+            </div>
             <ul className="item-list">
               {REWARDS.map((reward) => {
                 const canClaim = isChallenger && points >= reward.cost
@@ -344,8 +345,10 @@ export default function ChallengePage({ boardKey, userId }) {
             </ul>
           </div>
 
-          <div>
-            <h3 className="section-title">획득한 보상권</h3>
+          <div className="panel-card">
+            <div className="panel-card__head">
+              <h3 className="section-title">획득한 보상권</h3>
+            </div>
             {ownedVouchers.length === 0 ? (
               <p className="workspace__hint">아직 획득한 보상권이 없습니다.</p>
             ) : (
@@ -355,7 +358,9 @@ export default function ChallengePage({ boardKey, userId }) {
                     <div>
                       <div className="item-list__name">{voucher.reward_name}</div>
                       <div className="item-list__meta">
-                        {voucher.status === 'pending' ? '사용 승인 대기' : `${voucher.cost}점으로 획득`}
+                        {voucher.status === 'pending'
+                          ? '사용 승인 대기'
+                          : `${voucher.cost}점으로 획득`}
                       </div>
                     </div>
                     {isChallenger && voucher.status === 'owned' ? (
