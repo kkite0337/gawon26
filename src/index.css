@@ -326,6 +326,193 @@ input {
   font-size: 0.88rem;
 }
 
+.challenge__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.points-badge {
+  display: grid;
+  justify-items: end;
+  gap: 0.15rem;
+  min-width: 5.5rem;
+}
+
+.points-badge__label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--leaf);
+}
+
+.points-badge__value {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  line-height: 1;
+  color: var(--leaf);
+}
+
+.challenge__grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem 1.5rem;
+  align-items: start;
+}
+
+.challenge__col--right {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.section-title {
+  margin: 0 0 0.7rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--leaf);
+}
+
+.item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.item-list__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.item-list__row--request {
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.item-list__name {
+  font-weight: 600;
+}
+
+.item-list__meta {
+  margin-top: 0.15rem;
+  color: var(--ink-muted);
+  font-size: 0.86rem;
+}
+
+.item-list__actions {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.chip-btn {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--leaf);
+  padding: 0.4rem 0.75rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.chip-btn--primary {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--ivory);
+}
+
+.chip-btn--done {
+  border-color: var(--line);
+  color: var(--ink-muted);
+}
+
+.status-tag {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.status-tag--done {
+  color: var(--leaf-mid);
+}
+
+.use-requests {
+  padding: 0.85rem 0 0.25rem;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(26, 36, 32, 0.35);
+}
+
+.dialog {
+  width: min(22rem, 100%);
+  background: var(--ivory);
+  border: 1px solid var(--line);
+  padding: 1.25rem 1.2rem 1.1rem;
+}
+
+.dialog__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--leaf);
+}
+
+.dialog__message {
+  margin: 0.75rem 0 0;
+  color: var(--ink-muted);
+  white-space: pre-line;
+  line-height: 1.55;
+}
+
+.dialog__actions {
+  margin-top: 1.15rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.dialog__btn {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink);
+  padding: 0.55rem 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dialog__btn--primary {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--ivory);
+}
+
+@media (max-width: 800px) {
+  .challenge__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .login__panel {
     animation: none;

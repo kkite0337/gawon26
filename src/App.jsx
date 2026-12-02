@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getSession, signInWithId, signOut } from './lib/auth'
 import { supabase, supabaseConfigured } from './lib/supabase'
+import ChallengePage from './pages/ChallengePage'
 
 const NOTE_ID = 'main'
 const TABS = [
@@ -169,17 +170,11 @@ export default function App() {
         </nav>
 
         {tab === 'g-challenge' ? (
-          <section className="workspace__panel">
-            <h2 className="page-title">G챌린지</h2>
-            <p className="workspace__hint">아직 비어 있는 페이지입니다.</p>
-          </section>
+          <ChallengePage boardKey="g" userId={session.id} />
         ) : null}
 
         {tab === 'w-challenge' ? (
-          <section className="workspace__panel">
-            <h2 className="page-title">W챌린지</h2>
-            <p className="workspace__hint">아직 비어 있는 페이지입니다.</p>
-          </section>
+          <ChallengePage boardKey="w" userId={session.id} />
         ) : null}
 
         {tab === 'tbd' ? (
