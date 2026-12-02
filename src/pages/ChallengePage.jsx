@@ -192,10 +192,12 @@ export default function ChallengePage({ boardKey, userId }) {
   }
 
   function startEdit() {
+    if (!isVerifier) return
     setEditing(true)
   }
 
   function addChallenge() {
+    if (!isVerifier) return
     setEditing(true)
     setChallenges((prev) => [
       ...prev,
@@ -210,6 +212,7 @@ export default function ChallengePage({ boardKey, userId }) {
   }
 
   function askDeleteChallenge(challenge) {
+    if (!isVerifier) return
     setDialog({
       type: 'deleteChallenge',
       challenge,
@@ -224,7 +227,7 @@ export default function ChallengePage({ boardKey, userId }) {
   }
 
   async function saveChallenges() {
-    if (!supabase || busy) return
+    if (!supabase || busy || !isVerifier) return
 
     const cleaned = challenges.map((item, index) => ({
       id: item.id,
@@ -433,27 +436,39 @@ export default function ChallengePage({ boardKey, userId }) {
           <div className="panel-card">
             <div className="panel-card__head">
               <h3 className="section-title">챌린지 항목</h3>
-              <div className="panel-card__actions">
-                <button type="button" className="text-action" disabled={busy} onClick={addChallenge}>
-                  추가
-                </button>
-                <button type="button" className="text-action" disabled={busy} onClick={startEdit}>
-                  수정
-                </button>
-                <button
-                  type="button"
-                  className="text-action text-action--strong"
-                  disabled={busy || !editing}
-                  onClick={() => void saveChallenges()}
-                >
-                  저장
-                </button>
-              </div>
+              {isVerifier ? (
+                <div className="panel-card__actions">
+                  <button
+                    type="button"
+                    className="text-action"
+                    disabled={busy}
+                    onClick={addChallenge}
+                  >
+                    추가
+                  </button>
+                  <button
+                    type="button"
+                    className="text-action"
+                    disabled={busy}
+                    onClick={startEdit}
+                  >
+                    수정
+                  </button>
+                  <button
+                    type="button"
+                    className="text-action text-action--strong"
+                    disabled={busy || !editing}
+                    onClick={() => void saveChallenges()}
+                  >
+                    저장
+                  </button>
+                </div>
+              ) : null}
             </div>
             <ul className="item-list">
               {challenges.map((challenge) => (
                 <li key={challenge.id} className="item-list__row">
-                  {editing ? (
+                  {editing && isVerifier ? (
                     <div className="item-list__inline item-list__inline--edit">
                       <input
                         className="edit-input"
@@ -491,7 +506,7 @@ export default function ChallengePage({ boardKey, userId }) {
                       </span>
                     </div>
                   )}
-                  {editing ? (
+                  {editing && isVerifier ? (
                     <button
                       type="button"
                       className="icon-btn"
