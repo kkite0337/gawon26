@@ -9,7 +9,6 @@ export default function ChallengePage({ boardKey, userId }) {
   const isVerifier = userId === roles.verifierId
 
   const [points, setPoints] = useState(0)
-  const [checks, setChecks] = useState({})
   const [vouchers, setVouchers] = useState([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -30,12 +29,8 @@ export default function ChallengePage({ boardKey, userId }) {
     let active = true
 
     async function load() {
-      const [pointsRes, checksRes, vouchersRes] = await Promise.all([
+      const [pointsRes, vouchersRes] = await Promise.all([
         supabase.from('board_points').select('points').eq('board', boardKey).maybeSingle(),
-        supabase
-          .from('challenge_checks')
-          .select('challenge_id, completed')
-          .eq('board', boardKey),
         supabase
           .from('vouchers')
           .select('id, reward_id, reward_name, cost, status, created_at')
@@ -45,13 +40,8 @@ export default function ChallengePage({ boardKey, userId }) {
 
       if (!active) return
 
-      if (pointsRes.error || checksRes.error || vouchersRes.error) {
-        setError(
-          pointsRes.error?.message ||
-            checksRes.error?.message ||
-            vouchersRes.error?.message ||
-            '불러오기 실패',
-        )
+      if (pointsRes.error || vouchersRes.error) {
+        setError(pointsRes.error?.message || vouchersRes.error?.message || '불러오기 실패')
         return
       }
 
@@ -60,11 +50,6 @@ export default function ChallengePage({ boardKey, userId }) {
       }
 
       setPoints(pointsRes.data?.points ?? 0)
-      const nextChecks = {}
-      for (const row of checksRes.data ?? []) {
-        nextChecks[row.challenge_id] = Boolean(row.completed)
-      }
-      setChecks(nextChecks)
       setVouchers(vouchersRes.data ?? [])
       setError('')
     }
@@ -78,20 +63,6 @@ export default function ChallengePage({ boardKey, userId }) {
         { event: '*', schema: 'public', table: 'board_points', filter: `board=eq.${boardKey}` },
         (payload) => {
           if (payload.new?.points != null) setPoints(payload.new.points)
-        },
-      )
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'challenge_checks',
-          filter: `board=eq.${boardKey}`,
-        },
-        (payload) => {
-          const row = payload.new
-          if (!row?.challenge_id) return
-          setChecks((prev) => ({ ...prev, [row.challenge_id]: Boolean(row.completed) }))
         },
       )
       .on(
@@ -121,7 +92,7 @@ export default function ChallengePage({ boardKey, userId }) {
   }, [boardKey])
 
   async function completeChallenge(challenge) {
-    if (!supabase || busy || checks[challenge.id]) return
+    if (!supabase || busy) return
     setBusy(true)
     setError('')
     try {
@@ -141,7 +112,6 @@ export default function ChallengePage({ boardKey, userId }) {
       })
       if (pointsError) throw pointsError
 
-      setChecks((prev) => ({ ...prev, [challenge.id]: true }))
       setPoints(nextPoints)
     } catch (err) {
       setError(err.message || '체크에 실패했습니다.')
@@ -318,34 +288,29 @@ export default function ChallengePage({ boardKey, userId }) {
         <div className="challenge__col">
           <h3 className="section-title">챌린지 항목</h3>
           <ul className="item-list">
-            {CHALLENGES.map((challenge) => {
-              const done = Boolean(checks[challenge.id])
-              return (
-                <li key={challenge.id} className="item-list__row">
-                  <div className="item-list__inline">
-                    <span className="item-list__name">{challenge.name}</span>
-                    <span
-                      className="item-list__stars"
-                      aria-label={`${challenge.points}점`}
-                    >
-                      {'★'.repeat(challenge.points)}
-                    </span>
-                  </div>
-                  {isVerifier ? (
-                    <button
-                      type="button"
-                      className={done ? 'chip-btn chip-btn--done' : 'chip-btn chip-btn--primary'}
-                      disabled={busy || done}
-                      onClick={() => void completeChallenge(challenge)}
-                    >
-                      {done ? '완료' : '체크'}
-                    </button>
-                  ) : done ? (
-                    <span className="status-tag status-tag--done">완료</span>
-                  ) : null}
-                </li>
-              )
-            })}
+            {CHALLENGES.map((challenge) => (
+              <li key={challenge.id} className="item-list__row">
+                <div className="item-list__inline">
+                  <span className="item-list__name">{challenge.name}</span>
+                  <span
+                    className="item-list__stars"
+                    aria-label={`${challenge.points}점`}
+                  >
+                    {'★'.repeat(challenge.points)}
+                  </span>
+                </div>
+                {isVerifier ? (
+                  <button
+                    type="button"
+                    className="chip-btn chip-btn--primary"
+                    disabled={busy}
+                    onClick={() => void completeChallenge(challenge)}
+                  >
+                    체크
+                  </button>
+                ) : null}
+              </li>
+            ))}
           </ul>
         </div>
 
