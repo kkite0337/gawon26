@@ -36,6 +36,9 @@ function categoryOf(id) {
 
 function EventLine({ item, onEdit }) {
   const category = categoryOf(item.category)
+  const imageUrl = photoUrl(item.photo_path)
+  const hasDetail = Boolean(item.detail)
+  const hasPhoto = Boolean(imageUrl)
   return (
     <li className="agenda__item">
       <div className="agenda__line">
@@ -49,16 +52,78 @@ function EventLine({ item, onEdit }) {
           {category ? <span className="agenda__meta">{category.label}</span> : null}
         </span>
       </div>
-      {item.detail ? <p className="agenda__detail">{item.detail}</p> : null}
+      {hasDetail || hasPhoto ? (
+        <div className={hasDetail && hasPhoto ? 'agenda__body' : 'agenda__body agenda__body--single'}>
+          {hasDetail ? <p className="agenda__detail">{item.detail}</p> : null}
+          {hasPhoto ? <img className="agenda__photo" src={imageUrl} alt={item.title} /> : null}
+        </div>
+      ) : null}
     </li>
   )
 }
 
+const PHOTO_BUCKET = 'event-photos'
+
 function friendlyError(message) {
+  if (/bucket|storage|photo_path/i.test(message ?? '')) {
+    return '사진을 저장하려면 SQL을 한 번 실행해야 합니다.'
+  }
   if (/schema cache|does not exist|calendar_events/i.test(message ?? '')) {
     return '일정을 저장하려면 SQL을 한 번 실행해야 합니다.'
   }
   return message
+}
+
+function photoUrl(path) {
+  if (!path || !supabase) return ''
+  const { data } = supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path)
+  return data.publicUrl
+}
+
+function compressImage(file) {
+  return new Promise((resolve, reject) => {
+    const image = new Image()
+    const url = URL.createObjectURL(file)
+    image.onload = () => {
+      const maxEdge = 1600
+      const scale = Math.min(1, maxEdge / Math.max(image.width, image.height))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(image.width * scale))
+      canvas.height = Math.max(1, Math.round(image.height * scale))
+      const context = canvas.getContext('2d')
+      context.drawImage(image, 0, 0, canvas.width, canvas.height)
+      canvas.toBlob(
+        (blob) => {
+          URL.revokeObjectURL(url)
+          if (!blob) reject(new Error('사진을 처리하지 못했습니다.'))
+          else resolve(blob)
+        },
+        'image/jpeg',
+        0.82,
+      )
+    }
+    image.onerror = () => {
+      URL.revokeObjectURL(url)
+      reject(new Error('사진을 불러오지 못했습니다.'))
+    }
+    image.src = url
+  })
+}
+
+async function uploadPhoto(file, eventId) {
+  const blob = await compressImage(file)
+  const path = `${eventId}-${Date.now()}.jpg`
+  const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, blob, {
+    contentType: 'image/jpeg',
+    upsert: false,
+  })
+  if (error) throw error
+  return path
+}
+
+async function removeStoredPhoto(path) {
+  if (!path || !supabase) return
+  await supabase.storage.from(PHOTO_BUCKET).remove([path])
 }
 
 export default function CalendarPage({ userId }) {
@@ -128,10 +193,19 @@ export default function CalendarPage({ userId }) {
     let active = true
 
     async function loadEvents() {
-      const { data, error: loadError } = await supabase
+      let { data, error: loadError } = await supabase
         .from('calendar_events')
-        .select('id, event_date, category, title, detail, created_at')
+        .select('id, event_date, category, title, detail, photo_path, created_at')
         .order('created_at', { ascending: true })
+
+      if (loadError && /photo_path/i.test(loadError.message ?? '')) {
+        const fallback = await supabase
+          .from('calendar_events')
+          .select('id, event_date, category, title, detail, created_at')
+          .order('created_at', { ascending: true })
+        data = fallback.data
+        loadError = fallback.error
+      }
 
       if (!active) return
       if (loadError) {
@@ -175,6 +249,10 @@ export default function CalendarPage({ userId }) {
       category: '',
       title: '',
       detail: '',
+      photoPath: '',
+      photoFile: null,
+      photoPreview: '',
+      removePhoto: false,
     })
   }
 
@@ -186,12 +264,44 @@ export default function CalendarPage({ userId }) {
       category: item.category,
       title: item.title,
       detail: item.detail ?? '',
+      photoPath: item.photo_path ?? '',
+      photoFile: null,
+      photoPreview: photoUrl(item.photo_path),
+      removePhoto: false,
     })
   }
 
   function closeForm() {
     if (busy) return
+    if (draft?.photoPreview?.startsWith('blob:')) URL.revokeObjectURL(draft.photoPreview)
     setDraft(null)
+  }
+
+  function choosePhoto(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setDraft((current) => {
+      if (current?.photoPreview?.startsWith('blob:')) URL.revokeObjectURL(current.photoPreview)
+      return {
+        ...current,
+        photoFile: file,
+        photoPreview: URL.createObjectURL(file),
+        removePhoto: false,
+      }
+    })
+  }
+
+  function clearPhoto() {
+    setDraft((current) => {
+      if (current?.photoPreview?.startsWith('blob:')) URL.revokeObjectURL(current.photoPreview)
+      return {
+        ...current,
+        photoFile: null,
+        photoPreview: '',
+        removePhoto: true,
+      }
+    })
   }
 
   async function handleSubmit(event) {
@@ -205,6 +315,21 @@ export default function CalendarPage({ userId }) {
     setBusy(true)
     setError('')
 
+    const eventId = draft.id || `e_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`
+    let photoPath = draft.removePhoto ? null : draft.photoPath || null
+    try {
+      if (draft.photoFile) {
+        photoPath = await uploadPhoto(draft.photoFile, eventId)
+        if (draft.photoPath) await removeStoredPhoto(draft.photoPath)
+      } else if (draft.removePhoto && draft.photoPath) {
+        await removeStoredPhoto(draft.photoPath)
+      }
+    } catch (err) {
+      setBusy(false)
+      setError(friendlyError(err.message || '사진을 저장하지 못했습니다.'))
+      return
+    }
+
     if (draft.id) {
       const { error: updateError } = await supabase
         .from('calendar_events')
@@ -213,6 +338,7 @@ export default function CalendarPage({ userId }) {
           category: draft.category,
           title,
           detail,
+          photo_path: photoPath,
         })
         .eq('id', draft.id)
       setBusy(false)
@@ -223,21 +349,30 @@ export default function CalendarPage({ userId }) {
       setEvents((current) =>
         current.map((item) =>
           item.id === draft.id
-            ? { ...item, event_date: draft.date, category: draft.category, title, detail }
+            ? {
+                ...item,
+                event_date: draft.date,
+                category: draft.category,
+                title,
+                detail,
+                photo_path: photoPath,
+              }
             : item,
         ),
       )
       setSelectedDate(draft.date)
+      if (draft.photoPreview?.startsWith('blob:')) URL.revokeObjectURL(draft.photoPreview)
       setDraft(null)
       return
     }
 
     const row = {
-      id: `e_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
+      id: eventId,
       event_date: draft.date,
       category: draft.category,
       title,
       detail,
+      photo_path: photoPath,
       created_by: userId ?? '',
       created_at: new Date().toISOString(),
     }
@@ -245,16 +380,19 @@ export default function CalendarPage({ userId }) {
     setBusy(false)
 
     if (insertError) {
+      if (photoPath) await removeStoredPhoto(photoPath)
       setError(friendlyError(insertError.message))
       return
     }
 
     setEvents((current) => [...current, row])
+    if (draft.photoPreview?.startsWith('blob:')) URL.revokeObjectURL(draft.photoPreview)
     setDraft(null)
   }
 
   async function deleteSelected() {
     if (!supabase || !selectedDate || busy) return
+    const photoPaths = selectedEvents.map((item) => item.photo_path).filter(Boolean)
     setBusy(true)
     setError('')
     const { error: deleteError } = await supabase
@@ -266,6 +404,9 @@ export default function CalendarPage({ userId }) {
     if (deleteError) {
       setError(friendlyError(deleteError.message))
       return
+    }
+    if (photoPaths.length > 0) {
+      await supabase.storage.from(PHOTO_BUCKET).remove(photoPaths)
     }
     setEvents((current) => current.filter((item) => item.event_date !== selectedDate))
   }
@@ -549,6 +690,32 @@ export default function CalendarPage({ userId }) {
                     setDraft((current) => ({ ...current, detail: event.target.value }))
                   }
                 />
+              </div>
+
+              <div className="field">
+                <span id="event-photo-label">사진</span>
+                <div className="photo-field">
+                  {draft.photoPreview ? (
+                    <img className="photo-field__preview" src={draft.photoPreview} alt="" />
+                  ) : null}
+                  <div className="photo-field__actions">
+                    <label className="chip-btn">
+                      사진 첨부
+                      <input
+                        className="photo-field__input"
+                        type="file"
+                        accept="image/*"
+                        aria-labelledby="event-photo-label"
+                        onChange={choosePhoto}
+                      />
+                    </label>
+                    {draft.photoPreview ? (
+                      <button type="button" className="text-action" onClick={clearPhoto}>
+                        사진 삭제
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
               </div>
 
               {error ? <p className="form-error">{error}</p> : null}
