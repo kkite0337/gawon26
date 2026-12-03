@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getSession, signInWithId, signOut } from './lib/auth'
 import { supabase, supabaseConfigured } from './lib/supabase'
+import AgendaPage from './pages/AgendaPage'
 import CalendarPage from './pages/CalendarPage'
 import ChallengePage from './pages/ChallengePage'
 import StarEditAlert from './components/StarEditAlert'
@@ -10,6 +11,7 @@ const TABS = [
   { id: 'g-challenge', label: 'G챌린지' },
   { id: 'w-challenge', label: 'W챌린지' },
   { id: 'calendar', label: '캘린더' },
+  { id: 'agenda', label: '안건' },
   { id: 'tbd', label: '미정' },
 ]
 
@@ -182,6 +184,8 @@ export default function App() {
         ) : null}
 
         {tab === 'calendar' ? <CalendarPage userId={session.id} /> : null}
+
+        {tab === 'agenda' ? <AgendaPage /> : null}
 
         {tab === 'tbd' ? (
           <section className="workspace__panel">
