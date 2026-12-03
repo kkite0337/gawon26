@@ -888,11 +888,9 @@ export default function ChallengePage({ boardKey, userId }) {
                       >
                         사용
                       </button>
-                    ) : (
-                      <span className="status-tag">
-                        {voucher.status === 'pending' ? '대기' : '보유'}
-                      </span>
-                    )}
+                    ) : voucher.status === 'pending' ? (
+                      <span className="status-tag">대기</span>
+                    ) : null}
                   </li>
                 ))}
               </ul>
