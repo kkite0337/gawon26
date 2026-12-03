@@ -35,6 +35,13 @@ function authorName(owner) {
   return AUTHORS[owner] || owner || '작성자'
 }
 
+function createId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  return `agenda-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
+}
+
 export default function AgendaPage({ userId }) {
   const [items, setItems] = useState([])
   const [form, setForm] = useState(null)
@@ -156,7 +163,7 @@ export default function AgendaPage({ userId }) {
       return
     }
 
-    const id = form.id || crypto.randomUUID()
+    const id = form.id || createId()
     const existingSaved = items.find((item) => item.id === id && item.status === 'saved')
     const columnIndex =
       status === 'saved'
@@ -166,18 +173,27 @@ export default function AgendaPage({ userId }) {
     const writtenAt = existingSaved?.created_at ?? new Date().toISOString()
     setBusy(true)
     setError('')
-    const { error: writeError } = await supabase.from('agenda_items').upsert({
-      id,
-      title,
-      detail,
-      status,
-      owner: userId ?? '',
-      column_index: columnIndex,
-      checked: existingSaved?.checked ?? false,
-      checked_at: existingSaved?.checked_at ?? null,
-      created_at: writtenAt,
-      updated_at: new Date().toISOString(),
-    })
+    let writeError
+    try {
+      const result = await supabase.from('agenda_items').upsert({
+        id,
+        title,
+        detail,
+        status,
+        owner: userId ?? '',
+        column_index: columnIndex,
+        checked: existingSaved?.checked ?? false,
+        checked_at: existingSaved?.checked_at ?? null,
+        created_at: writtenAt,
+        updated_at: new Date().toISOString(),
+      })
+      writeError = result.error
+    } catch (caught) {
+      setBusy(false)
+      setNotice('')
+      setError(caught instanceof Error ? caught.message : '저장하지 못했습니다.')
+      return
+    }
     setBusy(false)
 
     if (writeError) {
