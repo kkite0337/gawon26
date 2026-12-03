@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getSession, signInWithId, signOut } from './lib/auth'
 import { supabase, supabaseConfigured } from './lib/supabase'
+import CalendarPage from './pages/CalendarPage'
 import ChallengePage from './pages/ChallengePage'
 import StarEditAlert from './components/StarEditAlert'
 
@@ -136,7 +137,7 @@ export default function App() {
 
   if (session) {
     return (
-      <main className="workspace">
+      <main className={tab === 'calendar' ? 'workspace workspace--wide' : 'workspace'}>
         <StarEditAlert userId={session.id} />
         <div className="login__backdrop" aria-hidden="true" />
         <div className="login__grain" aria-hidden="true" />
@@ -180,11 +181,7 @@ export default function App() {
           <ChallengePage boardKey="w" userId={session.id} />
         ) : null}
 
-        {tab === 'calendar' ? (
-          <section className="workspace__panel">
-            <h2 className="page-title">캘린더</h2>
-          </section>
-        ) : null}
+        {tab === 'calendar' ? <CalendarPage /> : null}
 
         {tab === 'tbd' ? (
           <section className="workspace__panel">

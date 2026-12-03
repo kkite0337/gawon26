@@ -469,6 +469,80 @@ input {
   color: var(--leaf);
 }
 
+.workspace--wide .workspace__bar,
+.workspace--wide .tabnav,
+.workspace--wide .workspace__panel {
+  width: min(76rem, 100%);
+}
+
+.calendar__grid {
+  display: grid;
+  grid-template-columns: 1.45fr 1fr;
+  gap: 1.1rem;
+  align-items: start;
+}
+
+.month-cal__head {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr 4.5rem;
+  align-items: center;
+  margin-bottom: 0.85rem;
+}
+
+.month-cal__head .text-action:last-child {
+  justify-self: end;
+}
+
+.month-cal__title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: var(--leaf);
+}
+
+.month-cal__weekdays,
+.month-cal__days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.month-cal__weekday {
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  padding-bottom: 0.2rem;
+}
+
+.month-cal__day {
+  min-height: 5.6rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(255, 252, 246, 0.55);
+  padding: 0.4rem 0.45rem;
+}
+
+.month-cal__day--empty {
+  border-color: transparent;
+  background: transparent;
+}
+
+.month-cal__day--today {
+  border-color: var(--leaf);
+  background: var(--leaf-soft);
+}
+
+.month-cal__num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--leaf);
+}
+
 .challenge__grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -649,8 +723,13 @@ input {
 }
 
 @media (max-width: 800px) {
-  .challenge__grid {
+  .challenge__grid,
+  .calendar__grid {
     grid-template-columns: 1fr;
+  }
+
+  .month-cal__day {
+    min-height: 3.4rem;
   }
 }
 
