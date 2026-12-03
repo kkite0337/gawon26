@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { getSession, signInWithId, signOut } from './lib/auth'
 import { supabase, supabaseConfigured } from './lib/supabase'
 import ChallengePage from './pages/ChallengePage'
+import StarEditAlert from './components/StarEditAlert'
 
 const NOTE_ID = 'main'
 const TABS = [
@@ -135,6 +136,7 @@ export default function App() {
   if (session) {
     return (
       <main className="workspace">
+        <StarEditAlert userId={session.id} />
         <div className="login__backdrop" aria-hidden="true" />
         <div className="login__grain" aria-hidden="true" />
 

@@ -235,8 +235,20 @@ export default function ChallengePage({ boardKey, userId }) {
       )
       .subscribe()
 
+    const timer = setInterval(async () => {
+      const { data, error: refreshError } = await supabase
+        .from('board_points')
+        .select('points, edit_access')
+        .eq('board', boardKey)
+        .maybeSingle()
+      if (!active || refreshError || !data) return
+      setPoints(data.points ?? 0)
+      setEditAccess(data.edit_access ?? null)
+    }, 2000)
+
     return () => {
       active = false
+      clearInterval(timer)
       void supabase.removeChannel(channel)
     }
   }, [boardKey])
@@ -317,28 +329,6 @@ export default function ChallengePage({ boardKey, userId }) {
       setEditingPoints(false)
     } catch (err) {
       setError(err.message || '별 개수 수정에 실패했습니다.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function resolvePointsEdit(approve) {
-    if (!supabase || busy || !isChallenger || editAccess !== 'pending') return
-    setBusy(true)
-    setError('')
-    try {
-      const nextAccess = approve ? 'granted' : null
-      const { error: pointsError } = await supabase
-        .from('board_points')
-        .update({
-          edit_access: nextAccess,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('board', boardKey)
-      if (pointsError) throw pointsError
-      setEditAccess(nextAccess)
-    } catch (err) {
-      setError(err.message || '별 개수 수정 처리에 실패했습니다.')
     } finally {
       setBusy(false)
     }
@@ -680,39 +670,6 @@ export default function ChallengePage({ boardKey, userId }) {
       </div>
 
       {error ? <p className="form-error">{error}</p> : null}
-
-      {isChallenger && editAccess === 'pending' ? (
-        <div className="panel-card use-requests">
-          <div className="panel-card__head">
-            <h3 className="section-title">보유 ★ 수정 요청</h3>
-          </div>
-          <ul className="item-list">
-            <li className="item-list__row item-list__row--request">
-              <div>
-                <strong>{roles.verifierName}</strong>님이 보유 별을 수정하려고 합니다.
-              </div>
-              <div className="item-list__actions">
-                <button
-                  type="button"
-                  className="chip-btn chip-btn--primary"
-                  disabled={busy}
-                  onClick={() => void resolvePointsEdit(true)}
-                >
-                  확인
-                </button>
-                <button
-                  type="button"
-                  className="chip-btn"
-                  disabled={busy}
-                  onClick={() => void resolvePointsEdit(false)}
-                >
-                  거절
-                </button>
-              </div>
-            </li>
-          </ul>
-        </div>
-      ) : null}
 
       {isVerifier && editAccess === 'pending' ? (
         <p className="workspace__hint">보유 ★ 수정 승인 대기 중</p>
