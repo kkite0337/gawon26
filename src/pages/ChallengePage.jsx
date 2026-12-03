@@ -26,6 +26,8 @@ export default function ChallengePage({ boardKey, userId }) {
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
   const [editingRewards, setEditingRewards] = useState(false)
+  const [editingPoints, setEditingPoints] = useState(false)
+  const [pointsDraft, setPointsDraft] = useState(0)
   const [vouchers, setVouchers] = useState([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -255,6 +257,33 @@ export default function ChallengePage({ boardKey, userId }) {
       setPoints(nextPoints)
     } catch (err) {
       setError(err.message || '체크에 실패했습니다.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function startEditPoints() {
+    if (!isVerifier) return
+    setPointsDraft(points)
+    setEditingPoints(true)
+  }
+
+  async function savePoints() {
+    if (!supabase || busy || !isVerifier) return
+    const nextPoints = Math.max(0, Math.floor(Number(pointsDraft) || 0))
+    setBusy(true)
+    setError('')
+    try {
+      const { error: pointsError } = await supabase.from('board_points').upsert({
+        board: boardKey,
+        points: nextPoints,
+        updated_at: new Date().toISOString(),
+      })
+      if (pointsError) throw pointsError
+      setPoints(nextPoints)
+      setEditingPoints(false)
+    } catch (err) {
+      setError(err.message || '별 개수 수정에 실패했습니다.')
     } finally {
       setBusy(false)
     }
@@ -548,8 +577,42 @@ export default function ChallengePage({ boardKey, userId }) {
       <div className="challenge__header">
         <h2 className="page-title">{roles.title}</h2>
         <div className="points-badge" aria-label="보유 별">
-          <span className="points-badge__label">보유 ★</span>
-          <strong className="points-badge__value">{points}</strong>
+          <div className="points-badge__label-row">
+            {isVerifier ? (
+              editingPoints ? (
+                <button
+                  type="button"
+                  className="text-action text-action--strong"
+                  disabled={busy}
+                  onClick={() => void savePoints()}
+                >
+                  저장
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="text-action"
+                  disabled={busy}
+                  onClick={startEditPoints}
+                >
+                  수정
+                </button>
+              )
+            ) : null}
+            <span className="points-badge__label">보유 ★</span>
+          </div>
+          {editingPoints && isVerifier ? (
+            <input
+              className="edit-input edit-input--num points-badge__input"
+              type="number"
+              min="0"
+              value={pointsDraft}
+              onChange={(event) => setPointsDraft(event.target.value)}
+              aria-label="보유 별 개수"
+            />
+          ) : (
+            <strong className="points-badge__value">{points}</strong>
+          )}
         </div>
       </div>
 

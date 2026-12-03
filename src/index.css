@@ -439,6 +439,21 @@ input {
   min-width: 5.5rem;
 }
 
+.points-badge__label-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.points-badge__input {
+  width: 4.2rem;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  color: var(--leaf);
+  text-align: right;
+}
+
 .points-badge__label {
   font-size: 0.72rem;
   font-weight: 600;
