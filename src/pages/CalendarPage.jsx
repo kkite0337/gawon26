@@ -461,6 +461,7 @@ export default function CalendarPage({ userId }) {
       </div>
       {error && !draft ? <p className="form-error">{error}</p> : null}
       <div className="calendar__grid">
+        <div className="calendar__main">
         <article className="panel-card month-cal" aria-label="월별 캘린더">
           <div className="month-cal__head">
             <button
@@ -596,6 +597,7 @@ export default function CalendarPage({ userId }) {
             </div>
           </div>
         ) : null}
+        </div>
         <aside className="panel-card calendar__side">
           <div className="calendar-tabs" role="tablist" aria-label="일정 보기">
             <button

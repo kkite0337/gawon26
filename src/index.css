@@ -505,21 +505,15 @@ input {
   align-items: start;
 }
 
-.month-cal {
-  grid-column: 1;
-  grid-row: 1;
+.calendar__main {
+  display: grid;
+  gap: 1.1rem;
+  align-content: start;
 }
 
 .year-summary {
-  grid-column: 1;
-  grid-row: 2;
   display: grid;
   gap: 0.65rem;
-}
-
-.calendar__side {
-  grid-column: 2;
-  grid-row: 1;
 }
 
 .month-summary {
@@ -1127,13 +1121,6 @@ input {
   .calendar__grid,
   .agenda__body {
     grid-template-columns: 1fr;
-  }
-
-  .month-cal,
-  .year-summary,
-  .calendar__side {
-    grid-column: auto;
-    grid-row: auto;
   }
 
 }
