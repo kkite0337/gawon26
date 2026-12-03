@@ -21,8 +21,9 @@ export default function ChallengePage({ boardKey, userId }) {
   const isVerifier = userId === roles.verifierId
 
   const [points, setPoints] = useState(0)
-  const [challenges, setChallenges] = useState(() => cloneChallenges(CHALLENGES))
-  const [rewards, setRewards] = useState(() => cloneChallenges(REWARDS))
+  const [challenges, setChallenges] = useState([])
+  const [rewards, setRewards] = useState([])
+  const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
   const [editingRewards, setEditingRewards] = useState(false)
   const [vouchers, setVouchers] = useState([])
@@ -50,9 +51,13 @@ export default function ChallengePage({ boardKey, userId }) {
   }, [editingRewards])
 
   useEffect(() => {
-    if (!supabase) return undefined
+    if (!supabase) {
+      setLoading(false)
+      return undefined
+    }
 
     let active = true
+    setLoading(true)
 
     async function ensureChallengeItems(rows) {
       if (rows.length > 0) return rows
@@ -150,6 +155,8 @@ export default function ChallengePage({ boardKey, userId }) {
       } catch (err) {
         if (!active) return
         setError(err.message || '불러오기 실패')
+      } finally {
+        if (active) setLoading(false)
       }
     }
 
@@ -523,6 +530,17 @@ export default function ChallengePage({ boardKey, userId }) {
     if (dialog.type === 'use') void requestUseVoucher(dialog.voucher)
     if (dialog.type === 'deleteChallenge') removeChallenge(dialog.challenge.id)
     if (dialog.type === 'deleteReward') removeReward(dialog.reward.id)
+  }
+
+  if (loading) {
+    return (
+      <section className="workspace__panel challenge">
+        <div className="challenge__header">
+          <h2 className="page-title">{roles.title}</h2>
+        </div>
+        <p className="status-line">로딩 중</p>
+      </section>
+    )
   }
 
   return (
