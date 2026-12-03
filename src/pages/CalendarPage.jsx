@@ -24,6 +24,28 @@ function toDateInput(date) {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
+function formatDayLabel(value) {
+  const [, monthText, dayText] = value.split('-')
+  return `${Number(monthText)}월 ${Number(dayText)}일`
+}
+
+function categoryOf(id) {
+  return CATEGORIES.find((item) => item.id === id)
+}
+
+function EventLine({ item }) {
+  const category = categoryOf(item.category)
+  return (
+    <li className="agenda__item">
+      <div className="agenda__line">
+        <span className={`agenda__title agenda__title--${item.category}`}>{item.title}</span>
+        {category ? <span className="agenda__meta">{category.label}</span> : null}
+      </div>
+      {item.detail ? <p className="agenda__detail">{item.detail}</p> : null}
+    </li>
+  )
+}
+
 function friendlyError(message) {
   if (/schema cache|does not exist|calendar_events/i.test(message ?? '')) {
     return '일정을 저장하려면 SQL을 한 번 실행해야 합니다.'
@@ -40,6 +62,8 @@ export default function CalendarPage({ userId }) {
   const [draft, setDraft] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [sideMode, setSideMode] = useState('summary')
+  const [selectedDate, setSelectedDate] = useState('')
 
   const year = cursor.getFullYear()
   const month = cursor.getMonth()
@@ -54,6 +78,8 @@ export default function CalendarPage({ userId }) {
     return days
   }, [year, month])
 
+  const monthKey = `${year}-${String(month + 1).padStart(2, '0')}`
+
   const eventsByDate = useMemo(() => {
     const grouped = new Map()
     for (const item of events) {
@@ -63,6 +89,29 @@ export default function CalendarPage({ userId }) {
     }
     return grouped
   }, [events])
+
+  const monthGroups = useMemo(() => {
+    const sorted = events
+      .filter((item) => item.event_date.startsWith(monthKey))
+      .slice()
+      .sort(
+        (left, right) =>
+          left.event_date.localeCompare(right.event_date) ||
+          String(left.created_at ?? '').localeCompare(String(right.created_at ?? '')),
+      )
+    const groups = []
+    for (const item of sorted) {
+      const last = groups[groups.length - 1]
+      if (!last || last.date !== item.event_date) {
+        groups.push({ date: item.event_date, items: [item] })
+      } else {
+        last.items.push(item)
+      }
+    }
+    return groups
+  }, [events, monthKey])
+
+  const selectedEvents = selectedDate ? eventsByDate.get(selectedDate) ?? [] : []
 
   useEffect(() => {
     if (!supabase) return undefined
@@ -134,14 +183,16 @@ export default function CalendarPage({ userId }) {
 
     setBusy(true)
     setError('')
-    const { error: insertError } = await supabase.from('calendar_events').insert({
+    const row = {
       id: `e_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
       event_date: draft.date,
       category: draft.category,
       title,
       detail,
       created_by: userId ?? '',
-    })
+      created_at: new Date().toISOString(),
+    }
+    const { error: insertError } = await supabase.from('calendar_events').insert(row)
     setBusy(false)
 
     if (insertError) {
@@ -149,12 +200,23 @@ export default function CalendarPage({ userId }) {
       return
     }
 
+    setEvents((current) => [...current, row])
     setDraft(null)
   }
 
   return (
     <section className="workspace__panel calendar-page">
-      <h2 className="page-title">캘린더</h2>
+      <div className="calendar-page__head">
+        <h2 className="page-title">캘린더</h2>
+        <button
+          type="button"
+          className="calendar-add"
+          aria-label="일정 추가"
+          onClick={() => openForm(today)}
+        >
+          +
+        </button>
+      </div>
       {error && !draft ? <p className="form-error">{error}</p> : null}
       <div className="calendar__grid">
         <article className="panel-card month-cal" aria-label="월별 캘린더">
@@ -170,8 +232,8 @@ export default function CalendarPage({ userId }) {
             </button>
           </div>
           <div className="month-cal__weekdays">
-            {WEEKDAYS.map((label) => (
-              <span key={label} className="month-cal__weekday">
+            {WEEKDAYS.map((label, index) => (
+              <span key={label} className={`month-cal__weekday month-cal__weekday--${index}`}>
                 {label}
               </span>
             ))}
@@ -182,52 +244,121 @@ export default function CalendarPage({ userId }) {
               const isToday = date != null && isSameDay(date, today)
               const dayKey = date == null ? '' : toDateInput(date)
               const dayEvents = eventsByDate.get(dayKey) ?? []
-              const className = day == null
-                ? 'month-cal__day month-cal__day--empty'
-                : isToday
-                  ? 'month-cal__day month-cal__day--today'
-                  : 'month-cal__day'
+              const tone = dayEvents[0]?.category ?? ''
+              const weekday = date == null ? -1 : date.getDay()
+              const className = [
+                'month-cal__day',
+                day == null ? 'month-cal__day--empty' : '',
+                isToday ? 'month-cal__day--today' : '',
+                selectedDate && selectedDate === dayKey ? 'month-cal__day--selected' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')
+              const numClass = [
+                'month-cal__num',
+                tone ? `month-cal__num--${tone}` : '',
+                !tone && weekday === 0 ? 'month-cal__num--sun' : '',
+                !tone && weekday === 6 ? 'month-cal__num--sat' : '',
+              ]
+                .filter(Boolean)
+                .join(' ')
+
+              if (day == null) {
+                return <div key={`${year}-${month}-${index}`} className={className} />
+              }
+
               return (
-                <div
+                <button
                   key={`${year}-${month}-${index}`}
+                  type="button"
                   className={className}
                   role="gridcell"
                   aria-current={isToday ? 'date' : undefined}
+                  aria-pressed={selectedDate === dayKey}
+                  onClick={() => setSelectedDate(dayKey)}
                 >
-                  {day == null ? null : (
-                    <>
-                      <div className="month-cal__day-head">
-                        <span className="month-cal__num">{day}</span>
-                        <button
-                          type="button"
-                          className="month-cal__add"
-                          aria-label={`${month + 1}월 ${day}일 일정 추가`}
-                          onClick={() => openForm(date)}
+                  <span className={numClass}>{day}</span>
+                  {dayEvents.length > 0 ? (
+                    <ul className="month-cal__events">
+                      {dayEvents.map((item) => (
+                        <li
+                          key={item.id}
+                          className={`month-cal__event month-cal__event--${item.category}`}
                         >
-                          +
-                        </button>
-                      </div>
-                      {dayEvents.length > 0 ? (
-                        <ul className="month-cal__events">
-                          {dayEvents.map((item) => (
-                            <li
-                              key={item.id}
-                              className={`month-cal__event month-cal__event--${item.category}`}
-                              title={item.detail ? `${item.title}\n${item.detail}` : item.title}
-                            >
-                              {item.title}
-                            </li>
-                          ))}
-                        </ul>
-                      ) : null}
-                    </>
-                  )}
-                </div>
+                          {item.title}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </button>
               )
             })}
           </div>
         </article>
-        <div className="calendar__side" />
+        <aside className="panel-card calendar__side">
+          <div className="calendar-tabs" role="tablist" aria-label="일정 보기">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sideMode === 'summary'}
+              className={
+                sideMode === 'summary'
+                  ? 'calendar-tabs__item calendar-tabs__item--active'
+                  : 'calendar-tabs__item'
+              }
+              onClick={() => setSideMode('summary')}
+            >
+              모아보기
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sideMode === 'detail'}
+              className={
+                sideMode === 'detail'
+                  ? 'calendar-tabs__item calendar-tabs__item--active'
+                  : 'calendar-tabs__item'
+              }
+              onClick={() => setSideMode('detail')}
+            >
+              상세보기
+            </button>
+          </div>
+
+          {sideMode === 'summary' ? (
+            monthGroups.length > 0 ? (
+              <div className="agenda">
+                {monthGroups.map((group) => (
+                  <section key={group.date}>
+                    <h3 className="agenda__date">{formatDayLabel(group.date)}</h3>
+                    <ul className="agenda__list">
+                      {group.items.map((item) => (
+                        <EventLine key={item.id} item={item} />
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <p className="agenda__empty">이 달의 일정이 없습니다.</p>
+            )
+          ) : selectedDate ? (
+            <div className="agenda">
+              <h3 className="agenda__date">{formatDayLabel(selectedDate)}</h3>
+              {selectedEvents.length > 0 ? (
+                <ul className="agenda__list">
+                  {selectedEvents.map((item) => (
+                    <EventLine key={item.id} item={item} />
+                  ))}
+                </ul>
+              ) : (
+                <p className="agenda__empty">일정이 없습니다.</p>
+              )}
+            </div>
+          ) : (
+            <p className="agenda__empty">날짜를 선택하세요.</p>
+          )}
+        </aside>
       </div>
 
       {draft ? (
