@@ -229,13 +229,15 @@ export default function ChallengePage({ boardKey, userId }) {
   async function saveChallenges() {
     if (!supabase || busy || !isVerifier) return
 
-    const cleaned = challenges.map((item, index) => ({
-      id: item.id,
-      board: boardKey,
-      name: item.name.trim(),
-      points: Math.min(10, Math.max(1, Number(item.points) || 1)),
-      sort_order: index,
-    }))
+    const cleaned = challenges
+      .map((item) => ({
+        id: item.id,
+        board: boardKey,
+        name: item.name.trim(),
+        points: Math.min(10, Math.max(1, Number(item.points) || 1)),
+      }))
+      .sort((a, b) => a.points - b.points)
+      .map((item, index) => ({ ...item, sort_order: index }))
 
     if (cleaned.some((item) => !item.name)) {
       setError('챌린지 제목을 모두 입력해 주세요.')
