@@ -21,6 +21,7 @@ export default function ChallengePage({ boardKey, userId }) {
   const isVerifier = userId === roles.verifierId
 
   const [points, setPoints] = useState(0)
+  const [editAccess, setEditAccess] = useState(null)
   const [challenges, setChallenges] = useState([])
   const [rewards, setRewards] = useState([])
   const [loading, setLoading] = useState(true)
@@ -124,7 +125,11 @@ export default function ChallengePage({ boardKey, userId }) {
     async function load() {
       try {
         const [pointsRes, vouchersRes, challengeList, rewardList] = await Promise.all([
-          supabase.from('board_points').select('points').eq('board', boardKey).maybeSingle(),
+          supabase
+            .from('board_points')
+            .select('points, edit_access')
+            .eq('board', boardKey)
+            .maybeSingle(),
           supabase
             .from('vouchers')
             .select('id, reward_id, reward_name, cost, status, created_at')
@@ -146,6 +151,7 @@ export default function ChallengePage({ boardKey, userId }) {
         }
 
         setPoints(pointsRes.data?.points ?? 0)
+        setEditAccess(pointsRes.data?.edit_access ?? null)
         setVouchers(vouchersRes.data ?? [])
         if (!editingRef.current) {
           setChallenges(cloneChallenges(challengeList))
@@ -170,7 +176,9 @@ export default function ChallengePage({ boardKey, userId }) {
         'postgres_changes',
         { event: '*', schema: 'public', table: 'board_points', filter: `board=eq.${boardKey}` },
         (payload) => {
-          if (payload.new?.points != null) setPoints(payload.new.points)
+          if (!payload.new) return
+          if (payload.new.points != null) setPoints(payload.new.points)
+          setEditAccess(payload.new.edit_access ?? null)
         },
       )
       .on(
@@ -262,28 +270,75 @@ export default function ChallengePage({ boardKey, userId }) {
     }
   }
 
+  async function requestPointsEdit() {
+    if (!supabase || busy || !isVerifier || editAccess) return
+    setBusy(true)
+    setError('')
+    try {
+      const { error: pointsError } = await supabase
+        .from('board_points')
+        .update({
+          edit_access: 'pending',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('board', boardKey)
+      if (pointsError) throw pointsError
+      setEditAccess('pending')
+    } catch (err) {
+      setError(err.message || '별 개수 수정 요청에 실패했습니다.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   function startEditPoints() {
-    if (!isVerifier) return
+    if (!isVerifier || editAccess !== 'granted') return
     setPointsDraft(points)
     setEditingPoints(true)
   }
 
   async function savePoints() {
-    if (!supabase || busy || !isVerifier) return
+    if (!supabase || busy || !isVerifier || editAccess !== 'granted') return
     const nextPoints = Math.max(0, Math.floor(Number(pointsDraft) || 0))
     setBusy(true)
     setError('')
     try {
-      const { error: pointsError } = await supabase.from('board_points').upsert({
-        board: boardKey,
-        points: nextPoints,
-        updated_at: new Date().toISOString(),
-      })
+      const { error: pointsError } = await supabase
+        .from('board_points')
+        .update({
+          points: nextPoints,
+          edit_access: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('board', boardKey)
       if (pointsError) throw pointsError
       setPoints(nextPoints)
+      setEditAccess(null)
       setEditingPoints(false)
     } catch (err) {
       setError(err.message || '별 개수 수정에 실패했습니다.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function resolvePointsEdit(approve) {
+    if (!supabase || busy || !isChallenger || editAccess !== 'pending') return
+    setBusy(true)
+    setError('')
+    try {
+      const nextAccess = approve ? 'granted' : null
+      const { error: pointsError } = await supabase
+        .from('board_points')
+        .update({
+          edit_access: nextAccess,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('board', boardKey)
+      if (pointsError) throw pointsError
+      setEditAccess(nextAccess)
+    } catch (err) {
+      setError(err.message || '별 개수 수정 처리에 실패했습니다.')
     } finally {
       setBusy(false)
     }
@@ -591,9 +646,17 @@ export default function ChallengePage({ boardKey, userId }) {
               ) : (
                 <button
                   type="button"
-                  className="text-action"
-                  disabled={busy}
-                  onClick={startEditPoints}
+                  className={
+                    editAccess === 'granted'
+                      ? 'text-action text-action--strong'
+                      : 'text-action'
+                  }
+                  disabled={busy || editAccess === 'pending'}
+                  onClick={() =>
+                    editAccess === 'granted'
+                      ? startEditPoints()
+                      : void requestPointsEdit()
+                  }
                 >
                   수정
                 </button>
@@ -617,6 +680,43 @@ export default function ChallengePage({ boardKey, userId }) {
       </div>
 
       {error ? <p className="form-error">{error}</p> : null}
+
+      {isChallenger && editAccess === 'pending' ? (
+        <div className="panel-card use-requests">
+          <div className="panel-card__head">
+            <h3 className="section-title">보유 ★ 수정 요청</h3>
+          </div>
+          <ul className="item-list">
+            <li className="item-list__row item-list__row--request">
+              <div>
+                <strong>{roles.verifierName}</strong>님이 보유 별을 수정하려고 합니다.
+              </div>
+              <div className="item-list__actions">
+                <button
+                  type="button"
+                  className="chip-btn chip-btn--primary"
+                  disabled={busy}
+                  onClick={() => void resolvePointsEdit(true)}
+                >
+                  확인
+                </button>
+                <button
+                  type="button"
+                  className="chip-btn"
+                  disabled={busy}
+                  onClick={() => void resolvePointsEdit(false)}
+                >
+                  거절
+                </button>
+              </div>
+            </li>
+          </ul>
+        </div>
+      ) : null}
+
+      {isVerifier && editAccess === 'pending' ? (
+        <p className="workspace__hint">보유 ★ 수정 승인 대기 중</p>
+      ) : null}
 
       {isVerifier && pendingVouchers.length > 0 ? (
         <div className="panel-card use-requests">
