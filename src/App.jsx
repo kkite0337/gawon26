@@ -8,6 +8,7 @@ const NOTE_ID = 'main'
 const TABS = [
   { id: 'g-challenge', label: 'G챌린지' },
   { id: 'w-challenge', label: 'W챌린지' },
+  { id: 'calendar', label: '캘린더' },
   { id: 'tbd', label: '미정' },
 ]
 
@@ -177,6 +178,12 @@ export default function App() {
 
         {tab === 'w-challenge' ? (
           <ChallengePage boardKey="w" userId={session.id} />
+        ) : null}
+
+        {tab === 'calendar' ? (
+          <section className="workspace__panel">
+            <h2 className="page-title">캘린더</h2>
+          </section>
         ) : null}
 
         {tab === 'tbd' ? (
