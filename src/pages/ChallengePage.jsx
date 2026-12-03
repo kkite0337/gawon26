@@ -547,8 +547,8 @@ export default function ChallengePage({ boardKey, userId }) {
     <section className="workspace__panel challenge">
       <div className="challenge__header">
         <h2 className="page-title">{roles.title}</h2>
-        <div className="points-badge" aria-label="누적 점수">
-          <span className="points-badge__label">누적 점수</span>
+        <div className="points-badge" aria-label="보유 별">
+          <span className="points-badge__label">보유 ★</span>
           <strong className="points-badge__value">{points}</strong>
         </div>
       </div>
