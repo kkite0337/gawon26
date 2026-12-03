@@ -185,6 +185,31 @@ export default function CalendarPage({ userId }) {
     return groups
   }, [events, monthKey])
 
+  const monthSummaries = useMemo(() => {
+    const tallies = new Map()
+    for (const item of events) {
+      const key = item.event_date.slice(0, 7)
+      if (!tallies.has(key)) {
+        tallies.set(key, { home: 0, outing: 0, travel: 0, other: 0 })
+      }
+      const tally = tallies.get(key)
+      if (tally[item.category] != null) tally[item.category] += 1
+    }
+    return [...tallies.entries()]
+      .sort((left, right) => right[0].localeCompare(left[0]))
+      .map(([key, tally]) => {
+        const [yearText, monthText] = key.split('-')
+        return {
+          key,
+          label: `${yearText}년 ${Number(monthText)}월`,
+          counts: CATEGORIES.map((category) => ({
+            id: category.id,
+            count: tally[category.id],
+          })).filter((entry) => entry.count > 0),
+        }
+      })
+  }, [events])
+
   const selectedEvents = selectedDate ? eventsByDate.get(selectedDate) ?? [] : []
 
   useEffect(() => {
@@ -598,6 +623,25 @@ export default function CalendarPage({ userId }) {
             <p className="agenda__empty">날짜를 선택하세요.</p>
           )}
         </aside>
+        {monthSummaries.length > 0 ? (
+          <div className="month-summary">
+            {monthSummaries.map((summary) => (
+              <p key={summary.key} className="month-summary__item">
+                <span className="month-summary__label">{summary.label}</span>
+                <span className="month-summary__counts">
+                  {summary.counts.map((entry) => (
+                    <span
+                      key={entry.id}
+                      className={`month-summary__count month-summary__count--${entry.id}`}
+                    >
+                      {entry.count}
+                    </span>
+                  ))}
+                </span>
+              </p>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <ConfirmDialog
