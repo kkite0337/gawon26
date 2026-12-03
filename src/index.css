@@ -487,7 +487,7 @@ input {
   height: 2.75rem;
   border: 0;
   border-radius: 0.85rem;
-  background: #c4843a;
+  background: var(--leaf);
   color: #fff;
   font-size: 1.85rem;
   line-height: 1;
@@ -531,11 +531,22 @@ input {
   gap: 0.85rem;
 }
 
+.agenda__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .agenda__date {
   margin: 0 0 0.2rem;
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--leaf);
+}
+
+.agenda__head .agenda__date {
+  margin: 0;
 }
 
 .agenda__list {
@@ -595,12 +606,22 @@ input {
 
 .month-cal__head {
   display: grid;
-  grid-template-columns: 4.5rem 1fr 4.5rem;
+  grid-template-columns: 2rem 1fr 2rem;
   align-items: center;
   margin-bottom: 0.85rem;
 }
 
-.month-cal__head .text-action:last-child {
+.month-cal__nav {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--leaf);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.month-cal__head .month-cal__nav:last-child {
   justify-self: end;
 }
 

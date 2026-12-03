@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import ConfirmDialog from '../components/ConfirmDialog'
 import { supabase } from '../lib/supabase'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
@@ -64,6 +65,7 @@ export default function CalendarPage({ userId }) {
   const [busy, setBusy] = useState(false)
   const [sideMode, setSideMode] = useState('summary')
   const [selectedDate, setSelectedDate] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   const year = cursor.getFullYear()
   const month = cursor.getMonth()
@@ -204,6 +206,23 @@ export default function CalendarPage({ userId }) {
     setDraft(null)
   }
 
+  async function deleteSelected() {
+    if (!supabase || !selectedDate || busy) return
+    setBusy(true)
+    setError('')
+    const { error: deleteError } = await supabase
+      .from('calendar_events')
+      .delete()
+      .eq('event_date', selectedDate)
+    setBusy(false)
+    setConfirmDelete(false)
+    if (deleteError) {
+      setError(friendlyError(deleteError.message))
+      return
+    }
+    setEvents((current) => current.filter((item) => item.event_date !== selectedDate))
+  }
+
   return (
     <section className="workspace__panel calendar-page">
       <div className="calendar-page__head">
@@ -221,14 +240,24 @@ export default function CalendarPage({ userId }) {
       <div className="calendar__grid">
         <article className="panel-card month-cal" aria-label="월별 캘린더">
           <div className="month-cal__head">
-            <button type="button" className="text-action" onClick={() => shiftMonth(-1)}>
-              이전
+            <button
+              type="button"
+              className="month-cal__nav"
+              aria-label="이전 달"
+              onClick={() => shiftMonth(-1)}
+            >
+              {'<'}
             </button>
             <h3 className="month-cal__title">
               {year}년 {month + 1}월
             </h3>
-            <button type="button" className="text-action" onClick={() => shiftMonth(1)}>
-              다음
+            <button
+              type="button"
+              className="month-cal__nav"
+              aria-label="다음 달"
+              onClick={() => shiftMonth(1)}
+            >
+              {'>'}
             </button>
           </div>
           <div className="month-cal__weekdays">
@@ -344,7 +373,14 @@ export default function CalendarPage({ userId }) {
             )
           ) : selectedDate ? (
             <div className="agenda">
-              <h3 className="agenda__date">{formatDayLabel(selectedDate)}</h3>
+              <div className="agenda__head">
+                <h3 className="agenda__date">{formatDayLabel(selectedDate)}</h3>
+                {selectedEvents.length > 0 ? (
+                  <button type="button" className="text-action" onClick={() => setConfirmDelete(true)}>
+                    삭제
+                  </button>
+                ) : null}
+              </div>
               {selectedEvents.length > 0 ? (
                 <ul className="agenda__list">
                   {selectedEvents.map((item) => (
@@ -360,6 +396,20 @@ export default function CalendarPage({ userId }) {
           )}
         </aside>
       </div>
+
+      <ConfirmDialog
+        open={confirmDelete}
+        title="일정 삭제"
+        message={selectedDate ? `${formatDayLabel(selectedDate)} 일정을 삭제할까요?` : ''}
+        confirmLabel="삭제"
+        cancelLabel="취소"
+        onConfirm={() => {
+          void deleteSelected()
+        }}
+        onCancel={() => {
+          if (!busy) setConfirmDelete(false)
+        }}
+      />
 
       {draft ? (
         <div className="dialog-backdrop" role="presentation" onClick={closeForm}>
