@@ -11,6 +11,10 @@ function makeChallengeId() {
   return `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`
 }
 
+function makeRewardId() {
+  return `r_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`
+}
+
 export default function ChallengePage({ boardKey, userId }) {
   const roles = BOARD_ROLES[boardKey]
   const isChallenger = userId === roles.challengerId
@@ -18,12 +22,15 @@ export default function ChallengePage({ boardKey, userId }) {
 
   const [points, setPoints] = useState(0)
   const [challenges, setChallenges] = useState(() => cloneChallenges(CHALLENGES))
+  const [rewards, setRewards] = useState(() => cloneChallenges(REWARDS))
   const [editing, setEditing] = useState(false)
+  const [editingRewards, setEditingRewards] = useState(false)
   const [vouchers, setVouchers] = useState([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [dialog, setDialog] = useState(null)
   const editingRef = useRef(false)
+  const editingRewardsRef = useRef(false)
 
   const pendingVouchers = useMemo(
     () => vouchers.filter((item) => item.status === 'pending'),
@@ -37,6 +44,10 @@ export default function ChallengePage({ boardKey, userId }) {
   useEffect(() => {
     editingRef.current = editing
   }, [editing])
+
+  useEffect(() => {
+    editingRewardsRef.current = editingRewards
+  }, [editingRewards])
 
   useEffect(() => {
     if (!supabase) return undefined
@@ -73,9 +84,39 @@ export default function ChallengePage({ boardKey, userId }) {
       }))
     }
 
+    async function ensureRewardItems(rows) {
+      if (rows.length > 0) return rows
+      const seed = REWARDS.map((item, index) => ({
+        id: item.id,
+        board: boardKey,
+        name: item.name,
+        cost: item.cost,
+        sort_order: index,
+      }))
+      const { error: seedError } = await supabase.from('reward_items').insert(seed)
+      if (seedError) throw seedError
+      return seed
+    }
+
+    async function loadRewards() {
+      const { data, error: itemsError } = await supabase
+        .from('reward_items')
+        .select('id, name, cost, sort_order')
+        .eq('board', boardKey)
+        .order('sort_order', { ascending: true })
+
+      if (itemsError) throw itemsError
+      const rows = await ensureRewardItems(data ?? [])
+      return rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        cost: row.cost,
+      }))
+    }
+
     async function load() {
       try {
-        const [pointsRes, vouchersRes, challengeList] = await Promise.all([
+        const [pointsRes, vouchersRes, challengeList, rewardList] = await Promise.all([
           supabase.from('board_points').select('points').eq('board', boardKey).maybeSingle(),
           supabase
             .from('vouchers')
@@ -83,6 +124,7 @@ export default function ChallengePage({ boardKey, userId }) {
             .eq('board', boardKey)
             .order('created_at', { ascending: false }),
           loadChallenges(),
+          loadRewards(),
         ])
 
         if (!active) return
@@ -100,6 +142,9 @@ export default function ChallengePage({ boardKey, userId }) {
         setVouchers(vouchersRes.data ?? [])
         if (!editingRef.current) {
           setChallenges(cloneChallenges(challengeList))
+        }
+        if (!editingRewardsRef.current) {
+          setRewards(cloneChallenges(rewardList))
         }
         setError('')
       } catch (err) {
@@ -134,6 +179,23 @@ export default function ChallengePage({ boardKey, userId }) {
               if (!editingRef.current) setChallenges(cloneChallenges(list))
             })
             .catch((err) => setError(err.message || '목록 동기화 실패'))
+        },
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'reward_items',
+          filter: `board=eq.${boardKey}`,
+        },
+        () => {
+          if (editingRewardsRef.current) return
+          void loadRewards()
+            .then((list) => {
+              if (!editingRewardsRef.current) setRewards(cloneChallenges(list))
+            })
+            .catch((err) => setError(err.message || '보상 목록 동기화 실패'))
         },
       )
       .on(
@@ -273,6 +335,83 @@ export default function ChallengePage({ boardKey, userId }) {
     }
   }
 
+  function startEditRewards() {
+    if (!isVerifier) return
+    setEditingRewards(true)
+  }
+
+  function addReward() {
+    if (!isVerifier) return
+    setEditingRewards(true)
+    setRewards((prev) => [...prev, { id: makeRewardId(), name: '새 보상', cost: 1 }])
+  }
+
+  function updateReward(id, patch) {
+    setRewards((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)))
+  }
+
+  function askDeleteReward(reward) {
+    if (!isVerifier) return
+    setDialog({
+      type: 'deleteReward',
+      reward,
+      title: '보상 삭제',
+      message: `"${reward.name || '이 항목'}"을(를) 삭제할까요?`,
+    })
+  }
+
+  function removeReward(rewardId) {
+    setRewards((prev) => prev.filter((item) => item.id !== rewardId))
+    setDialog(null)
+  }
+
+  async function saveRewards() {
+    if (!supabase || busy || !isVerifier) return
+
+    const cleaned = rewards
+      .map((item) => ({
+        id: item.id,
+        board: boardKey,
+        name: item.name.trim(),
+        cost: Math.min(99, Math.max(1, Number(item.cost) || 1)),
+      }))
+      .sort((a, b) => a.cost - b.cost)
+      .map((item, index) => ({ ...item, sort_order: index }))
+
+    if (cleaned.some((item) => !item.name)) {
+      setError('보상 제목을 모두 입력해 주세요.')
+      return
+    }
+
+    setBusy(true)
+    setError('')
+    try {
+      const { error: deleteError } = await supabase
+        .from('reward_items')
+        .delete()
+        .eq('board', boardKey)
+      if (deleteError) throw deleteError
+
+      if (cleaned.length > 0) {
+        const { error: insertError } = await supabase.from('reward_items').insert(cleaned)
+        if (insertError) throw insertError
+      }
+
+      setRewards(
+        cleaned.map((item) => ({
+          id: item.id,
+          name: item.name,
+          cost: item.cost,
+        })),
+      )
+      setEditingRewards(false)
+    } catch (err) {
+      setError(err.message || '저장에 실패했습니다.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   function askClaimReward(reward) {
     if (!isChallenger || points < reward.cost) return
     setDialog({
@@ -383,6 +522,7 @@ export default function ChallengePage({ boardKey, userId }) {
     if (dialog.type === 'claim') void claimReward(dialog.reward)
     if (dialog.type === 'use') void requestUseVoucher(dialog.voucher)
     if (dialog.type === 'deleteChallenge') removeChallenge(dialog.challenge.id)
+    if (dialog.type === 'deleteReward') removeReward(dialog.reward.id)
   }
 
   return (
@@ -547,31 +687,93 @@ export default function ChallengePage({ boardKey, userId }) {
           <div className="panel-card">
             <div className="panel-card__head">
               <h3 className="section-title">보상 목록</h3>
+              {isVerifier ? (
+                <div className="panel-card__actions">
+                  <button type="button" className="text-action" disabled={busy} onClick={addReward}>
+                    추가
+                  </button>
+                  <button
+                    type="button"
+                    className="text-action"
+                    disabled={busy}
+                    onClick={startEditRewards}
+                  >
+                    수정
+                  </button>
+                  <button
+                    type="button"
+                    className="text-action text-action--strong"
+                    disabled={busy || !editingRewards}
+                    onClick={() => void saveRewards()}
+                  >
+                    저장
+                  </button>
+                </div>
+              ) : null}
             </div>
             <ul className="item-list">
-              {REWARDS.map((reward) => {
-                const canClaim = isChallenger && points >= reward.cost
+              {rewards.map((reward) => {
+                const canClaim = isChallenger && points >= reward.cost && !editingRewards
                 return (
                   <li key={reward.id} className="item-list__row">
-                    <span className="item-list__name">{reward.name}</span>
-                    <div className="item-list__end">
-                      <span
-                        className="item-list__stars item-list__stars--end"
-                        aria-label={`${reward.cost}점`}
+                    {editingRewards && isVerifier ? (
+                      <div className="item-list__inline item-list__inline--edit">
+                        <input
+                          className="edit-input"
+                          value={reward.name}
+                          onChange={(event) =>
+                            updateReward(reward.id, { name: event.target.value })
+                          }
+                          aria-label="보상 제목"
+                        />
+                        <label className="star-edit">
+                          <span>★</span>
+                          <input
+                            className="edit-input edit-input--num"
+                            type="number"
+                            min="1"
+                            max="99"
+                            value={reward.cost}
+                            onChange={(event) =>
+                              updateReward(reward.id, { cost: Number(event.target.value) })
+                            }
+                            aria-label="별 개수"
+                          />
+                        </label>
+                      </div>
+                    ) : (
+                      <span className="item-list__name">{reward.name}</span>
+                    )}
+                    {editingRewards && isVerifier ? (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label="삭제"
+                        disabled={busy}
+                        onClick={() => askDeleteReward(reward)}
                       >
-                        ★*{reward.cost}
-                      </span>
-                      {isChallenger ? (
-                        <button
-                          type="button"
-                          className="chip-btn chip-btn--primary"
-                          disabled={busy || !canClaim || editing}
-                          onClick={() => askClaimReward(reward)}
+                        ×
+                      </button>
+                    ) : (
+                      <div className="item-list__end">
+                        <span
+                          className="item-list__stars item-list__stars--end"
+                          aria-label={`${reward.cost}점`}
                         >
-                          선택
-                        </button>
-                      ) : null}
-                    </div>
+                          ★*{reward.cost}
+                        </span>
+                        {isChallenger ? (
+                          <button
+                            type="button"
+                            className="chip-btn chip-btn--primary"
+                            disabled={busy || !canClaim || editing}
+                            onClick={() => askClaimReward(reward)}
+                          >
+                            선택
+                          </button>
+                        ) : null}
+                      </div>
+                    )}
                   </li>
                 )
               })}
@@ -600,7 +802,7 @@ export default function ChallengePage({ boardKey, userId }) {
                       <button
                         type="button"
                         className="chip-btn chip-btn--primary"
-                        disabled={busy || editing}
+                        disabled={busy || editing || editingRewards}
                         onClick={() => askUseVoucher(voucher)}
                       >
                         사용
