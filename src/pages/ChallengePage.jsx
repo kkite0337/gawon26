@@ -973,11 +973,9 @@ export default function ChallengePage({ boardKey, userId }) {
                   <li key={voucher.id} className="item-list__row">
                     <div>
                       <div className="item-list__name">{voucher.reward_name}</div>
-                      <div className="item-list__meta">
-                        {voucher.status === 'pending'
-                          ? '사용 승인 대기'
-                          : `${voucher.cost}점으로 획득`}
-                      </div>
+                      {voucher.status === 'pending' ? (
+                        <div className="item-list__meta">사용 승인 대기</div>
+                      ) : null}
                     </div>
                     {isChallenger && voucher.status === 'owned' ? (
                       <button
