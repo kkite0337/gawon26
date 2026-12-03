@@ -258,6 +258,12 @@ export default function CalendarPage({ userId }) {
     setCursor(new Date(year, month + delta, 1))
   }
 
+  function openMonth(key) {
+    const [yearText, monthText] = key.split('-')
+    setCursor(new Date(Number(yearText), Number(monthText) - 1, 1))
+    setSideMode('summary')
+  }
+
   function dateBlocked(date, ignoreId = '', originalDate = '') {
     if (ignoreId && date === originalDate) return false
     return events.some((item) => item.event_date === date && item.id !== ignoreId)
@@ -563,7 +569,17 @@ export default function CalendarPage({ userId }) {
             </div>
             <div className="month-summary">
               {visibleMonths.map((summary) => (
-                <p key={summary.key} className="month-summary__item">
+                <button
+                  key={summary.key}
+                  type="button"
+                  className={
+                    summary.key === monthKey
+                      ? 'month-summary__item month-summary__item--current'
+                      : 'month-summary__item'
+                  }
+                  aria-current={summary.key === monthKey ? 'true' : undefined}
+                  onClick={() => openMonth(summary.key)}
+                >
                   <span className="month-summary__label">{summary.label}</span>
                   <span className="month-summary__counts">
                     {summary.counts.map((entry) => (
@@ -575,7 +591,7 @@ export default function CalendarPage({ userId }) {
                       </span>
                     ))}
                   </span>
-                </p>
+                </button>
               ))}
             </div>
           </div>

@@ -532,8 +532,21 @@ input {
   align-items: baseline;
   justify-content: space-between;
   gap: 0.65rem;
+  width: 100%;
   margin: 0;
   min-width: 0;
+  border: 0;
+  border-radius: 10px;
+  padding: 0.35rem 0.5rem;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.month-summary__item:hover,
+.month-summary__item--current {
+  background: var(--leaf-soft);
 }
 
 .month-summary__label {
