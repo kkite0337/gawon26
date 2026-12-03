@@ -189,7 +189,7 @@ export default function App() {
 
         {tab === 'calendar' ? <CalendarPage userId={session.id} /> : null}
 
-        {tab === 'agenda' ? <AgendaPage /> : null}
+        {tab === 'agenda' ? <AgendaPage userId={session.id} /> : null}
 
         {tab === 'tbd' ? (
           <section className="workspace__panel">
