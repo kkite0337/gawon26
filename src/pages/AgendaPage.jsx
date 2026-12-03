@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 const EMPTY_FORM = { id: '', title: '', detail: '', status: '' }
+const AUTHORS = { kkite: '가연', cjftn88: '원규' }
 
 function missingTable(message) {
   return /schema cache|does not exist|agenda_items/i.test(message ?? '')
@@ -19,6 +20,21 @@ function formatStamp(value) {
   }).format(date)
 }
 
+function formatWrittenDate(value) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Intl.DateTimeFormat('ko-KR', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  }).format(date)
+}
+
+function authorName(owner) {
+  return AUTHORS[owner] || owner || '작성자'
+}
+
 export default function AgendaPage({ userId }) {
   const [items, setItems] = useState([])
   const [form, setForm] = useState(null)
@@ -27,14 +43,26 @@ export default function AgendaPage({ userId }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const saved = useMemo(
-    () =>
-      items
-        .filter((item) => item.status === 'saved')
-        .slice()
-        .sort((left, right) => String(right.updated_at ?? '').localeCompare(String(left.updated_at ?? ''))),
-    [items],
-  )
+  const columns = useMemo(() => {
+    const groups = [[], [], []]
+    for (const item of items) {
+      if (item.status !== 'saved') continue
+      const index = Number(item.column_index)
+      groups[index === 1 || index === 2 ? index : 0].push(item)
+    }
+    for (const group of groups) {
+      group.sort((left, right) => {
+        const leftChecked = Boolean(left.checked)
+        const rightChecked = Boolean(right.checked)
+        if (leftChecked !== rightChecked) return leftChecked ? 1 : -1
+        if (leftChecked) {
+          return String(left.checked_at ?? '').localeCompare(String(right.checked_at ?? ''))
+        }
+        return String(left.created_at ?? '').localeCompare(String(right.created_at ?? ''))
+      })
+    }
+    return groups
+  }, [items])
 
   const drafts = useMemo(
     () =>
@@ -53,7 +81,9 @@ export default function AgendaPage({ userId }) {
     async function loadItems() {
       const { data, error: loadError } = await supabase
         .from('agenda_items')
-        .select('id, title, detail, status, owner, created_at, updated_at')
+        .select(
+          'id, title, detail, status, owner, column_index, checked, checked_at, created_at, updated_at',
+        )
         .order('updated_at', { ascending: false })
 
       if (!active) return
@@ -127,6 +157,13 @@ export default function AgendaPage({ userId }) {
     }
 
     const id = form.id || crypto.randomUUID()
+    const existingSaved = items.find((item) => item.id === id && item.status === 'saved')
+    const columnIndex =
+      status === 'saved'
+        ? (existingSaved?.column_index ??
+          items.filter((item) => item.status === 'saved').length % 3)
+        : (existingSaved?.column_index ?? 0)
+    const writtenAt = existingSaved?.created_at ?? new Date().toISOString()
     setBusy(true)
     setError('')
     const { error: writeError } = await supabase.from('agenda_items').upsert({
@@ -135,6 +172,10 @@ export default function AgendaPage({ userId }) {
       detail,
       status,
       owner: userId ?? '',
+      column_index: columnIndex,
+      checked: existingSaved?.checked ?? false,
+      checked_at: existingSaved?.checked_at ?? null,
+      created_at: writtenAt,
       updated_at: new Date().toISOString(),
     })
     setBusy(false)
@@ -155,6 +196,10 @@ export default function AgendaPage({ userId }) {
       detail,
       status,
       owner: userId ?? '',
+      column_index: columnIndex,
+      checked: existingSaved?.checked ?? false,
+      checked_at: existingSaved?.checked_at ?? null,
+      created_at: writtenAt,
       updated_at: new Date().toISOString(),
     }
     setItems((current) => {
@@ -174,6 +219,31 @@ export default function AgendaPage({ userId }) {
     setNotice('')
   }
 
+  async function toggleChecked(item) {
+    if (!supabase) return
+    const checked = !item.checked
+    const checkedAt = checked ? new Date().toISOString() : null
+    setItems((current) =>
+      current.map((row) =>
+        row.id === item.id ? { ...row, checked, checked_at: checkedAt } : row,
+      ),
+    )
+    const { error: updateError } = await supabase
+      .from('agenda_items')
+      .update({ checked, checked_at: checkedAt })
+      .eq('id', item.id)
+    if (updateError) {
+      setItems((current) =>
+        current.map((row) => (row.id === item.id ? item : row)),
+      )
+      setError(
+        missingTable(updateError.message)
+          ? '안건을 저장하려면 SQL을 한 번 실행해야 합니다.'
+          : updateError.message,
+      )
+    }
+  }
+
   return (
     <section className="workspace__panel">
       <div className="calendar-page__head">
@@ -185,13 +255,37 @@ export default function AgendaPage({ userId }) {
 
       {error && !form ? <p className="form-error">{error}</p> : null}
 
-      {saved.length > 0 ? (
-        <div className="topic-list">
-          {saved.map((item) => (
-            <article key={item.id} className="panel-card topic-card">
-              <h3 className="topic-card__title">{item.title}</h3>
-              {item.detail ? <p className="topic-card__detail">{item.detail}</p> : null}
-            </article>
+      {columns.some((group) => group.length > 0) ? (
+        <div className="topic-board">
+          {columns.map((group, column) => (
+            <div key={column} className="topic-column">
+              {group.map((item) => (
+                <article
+                  key={item.id}
+                  className={
+                    item.checked ? 'panel-card topic-card topic-card--checked' : 'panel-card topic-card'
+                  }
+                >
+                  <div className="topic-card__meta">
+                    <input
+                      type="checkbox"
+                      className="topic-card__check"
+                      checked={Boolean(item.checked)}
+                      aria-label={`${item.title} 완료`}
+                      onChange={() => {
+                        void toggleChecked(item)
+                      }}
+                    />
+                    <span className="topic-card__author">{authorName(item.owner)}</span>
+                    <time className="topic-card__date" dateTime={item.created_at}>
+                      {formatWrittenDate(item.created_at)}
+                    </time>
+                  </div>
+                  <h3 className="topic-card__title">{item.title}</h3>
+                  {item.detail ? <p className="topic-card__detail">{item.detail}</p> : null}
+                </article>
+              ))}
+            </div>
           ))}
         </div>
       ) : (
