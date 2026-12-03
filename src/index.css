@@ -469,8 +469,6 @@ input {
   color: var(--leaf);
 }
 
-.workspace--wide .workspace__bar,
-.workspace--wide .tabnav,
 .workspace--wide .workspace__panel {
   width: min(76rem, 100%);
 }
