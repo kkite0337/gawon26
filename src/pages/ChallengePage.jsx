@@ -195,7 +195,7 @@ export default function ChallengePage({ boardKey, userId }) {
             .then((list) => {
               if (!editingRewardsRef.current) setRewards(cloneChallenges(list))
             })
-            .catch((err) => setError(err.message || '보상 목록 동기화 실패'))
+            .catch((err) => setError(err.message || '쿠폰 목록 동기화 실패'))
         },
       )
       .on(
@@ -686,7 +686,7 @@ export default function ChallengePage({ boardKey, userId }) {
         <div className="challenge__col challenge__col--right">
           <div className="panel-card">
             <div className="panel-card__head">
-              <h3 className="section-title">보상 목록</h3>
+              <h3 className="section-title">쿠폰 목록</h3>
               {isVerifier ? (
                 <div className="panel-card__actions">
                   <button type="button" className="text-action" disabled={busy} onClick={addReward}>
@@ -782,10 +782,10 @@ export default function ChallengePage({ boardKey, userId }) {
 
           <div className="panel-card">
             <div className="panel-card__head">
-              <h3 className="section-title">획득한 보상권</h3>
+              <h3 className="section-title">획득한 쿠폰</h3>
             </div>
             {ownedVouchers.length === 0 ? (
-              <p className="workspace__hint">아직 획득한 보상권이 없습니다.</p>
+              <p className="workspace__hint">아직 획득한 쿠폰이 없습니다.</p>
             ) : (
               <ul className="item-list">
                 {ownedVouchers.map((voucher) => (
