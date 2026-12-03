@@ -984,6 +984,9 @@ input {
 
 .dialog--form {
   width: min(28rem, 100%);
+  max-height: calc(100svh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .event-form {
