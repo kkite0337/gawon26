@@ -34,13 +34,20 @@ function categoryOf(id) {
   return CATEGORIES.find((item) => item.id === id)
 }
 
-function EventLine({ item }) {
+function EventLine({ item, onEdit }) {
   const category = categoryOf(item.category)
   return (
     <li className="agenda__item">
       <div className="agenda__line">
         <span className={`agenda__title agenda__title--${item.category}`}>{item.title}</span>
-        {category ? <span className="agenda__meta">{category.label}</span> : null}
+        <span className="agenda__line-end">
+          {onEdit ? (
+            <button type="button" className="text-action" onClick={() => onEdit(item)}>
+              수정
+            </button>
+          ) : null}
+          {category ? <span className="agenda__meta">{category.label}</span> : null}
+        </span>
       </div>
       {item.detail ? <p className="agenda__detail">{item.detail}</p> : null}
     </li>
@@ -163,10 +170,22 @@ export default function CalendarPage({ userId }) {
   function openForm(date) {
     setError('')
     setDraft({
+      id: '',
       date: toDateInput(date),
       category: '',
       title: '',
       detail: '',
+    })
+  }
+
+  function openEdit(item) {
+    setError('')
+    setDraft({
+      id: item.id,
+      date: item.event_date,
+      category: item.category,
+      title: item.title,
+      detail: item.detail ?? '',
     })
   }
 
@@ -185,6 +204,34 @@ export default function CalendarPage({ userId }) {
 
     setBusy(true)
     setError('')
+
+    if (draft.id) {
+      const { error: updateError } = await supabase
+        .from('calendar_events')
+        .update({
+          event_date: draft.date,
+          category: draft.category,
+          title,
+          detail,
+        })
+        .eq('id', draft.id)
+      setBusy(false)
+      if (updateError) {
+        setError(friendlyError(updateError.message))
+        return
+      }
+      setEvents((current) =>
+        current.map((item) =>
+          item.id === draft.id
+            ? { ...item, event_date: draft.date, category: draft.category, title, detail }
+            : item,
+        ),
+      )
+      setSelectedDate(draft.date)
+      setDraft(null)
+      return
+    }
+
     const row = {
       id: `e_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
       event_date: draft.date,
@@ -376,15 +423,30 @@ export default function CalendarPage({ userId }) {
               <div className="agenda__head">
                 <h3 className="agenda__date">{formatDayLabel(selectedDate)}</h3>
                 {selectedEvents.length > 0 ? (
-                  <button type="button" className="text-action" onClick={() => setConfirmDelete(true)}>
-                    삭제
-                  </button>
+                  <div className="agenda__actions">
+                    {selectedEvents.length === 1 ? (
+                      <button
+                        type="button"
+                        className="text-action"
+                        onClick={() => openEdit(selectedEvents[0])}
+                      >
+                        수정
+                      </button>
+                    ) : null}
+                    <button type="button" className="text-action" onClick={() => setConfirmDelete(true)}>
+                      삭제
+                    </button>
+                  </div>
                 ) : null}
               </div>
               {selectedEvents.length > 0 ? (
                 <ul className="agenda__list">
                   {selectedEvents.map((item) => (
-                    <EventLine key={item.id} item={item} />
+                    <EventLine
+                      key={item.id}
+                      item={item}
+                      onEdit={selectedEvents.length > 1 ? openEdit : null}
+                    />
                   ))}
                 </ul>
               ) : (
@@ -421,7 +483,7 @@ export default function CalendarPage({ userId }) {
             onClick={(event) => event.stopPropagation()}
           >
             <h3 id="event-form-title" className="dialog__title">
-              일정 추가
+              {draft.id ? '일정 수정' : '일정 추가'}
             </h3>
             <form className="event-form" onSubmit={handleSubmit}>
               <div className="field">
@@ -496,7 +558,7 @@ export default function CalendarPage({ userId }) {
                   취소
                 </button>
                 <button type="submit" className="dialog__btn dialog__btn--primary" disabled={busy}>
-                  {busy ? '추가 중' : '추가'}
+                  {busy ? '저장 중' : draft.id ? '저장' : '추가'}
                 </button>
               </div>
             </form>
