@@ -181,7 +181,7 @@ export default function App() {
           <ChallengePage boardKey="w" userId={session.id} />
         ) : null}
 
-        {tab === 'calendar' ? <CalendarPage /> : null}
+        {tab === 'calendar' ? <CalendarPage userId={session.id} /> : null}
 
         {tab === 'tbd' ? (
           <section className="workspace__panel">
