@@ -343,7 +343,7 @@ export default function ChallengePage({ boardKey, userId }) {
   function addReward() {
     if (!isVerifier) return
     setEditingRewards(true)
-    setRewards((prev) => [...prev, { id: makeRewardId(), name: '새 보상', cost: 1 }])
+    setRewards((prev) => [...prev, { id: makeRewardId(), name: '새 쿠폰', cost: 1 }])
   }
 
   function updateReward(id, patch) {
@@ -355,7 +355,7 @@ export default function ChallengePage({ boardKey, userId }) {
     setDialog({
       type: 'deleteReward',
       reward,
-      title: '보상 삭제',
+      title: '쿠폰 삭제',
       message: `"${reward.name || '이 항목'}"을(를) 삭제할까요?`,
     })
   }
@@ -379,7 +379,7 @@ export default function ChallengePage({ boardKey, userId }) {
       .map((item, index) => ({ ...item, sort_order: index }))
 
     if (cleaned.some((item) => !item.name)) {
-      setError('보상 제목을 모두 입력해 주세요.')
+      setError('쿠폰 제목을 모두 입력해 주세요.')
       return
     }
 
@@ -417,8 +417,8 @@ export default function ChallengePage({ boardKey, userId }) {
     setDialog({
       type: 'claim',
       reward,
-      title: '보상권 획득',
-      message: `${reward.name} 보상권을 ${reward.cost}점으로 바꿀까요?\n현재 점수 ${points} → ${points - reward.cost}`,
+      title: '쿠폰 획득',
+      message: `${reward.name} 쿠폰을 ${reward.cost}점으로 바꿀까요?\n현재 점수 ${points} → ${points - reward.cost}`,
     })
   }
 
@@ -454,7 +454,7 @@ export default function ChallengePage({ boardKey, userId }) {
       setPoints(nextPoints)
       setVouchers((prev) => [data, ...prev])
     } catch (err) {
-      setError(err.message || '보상권 획득에 실패했습니다.')
+      setError(err.message || '쿠폰 획득에 실패했습니다.')
     } finally {
       setBusy(false)
       setDialog(null)
@@ -466,8 +466,8 @@ export default function ChallengePage({ boardKey, userId }) {
     setDialog({
       type: 'use',
       voucher,
-      title: '보상권 사용',
-      message: `${voucher.reward_name} 보상권을 사용할까요?\n${roles.verifierName}에게 확인 요청이 갑니다.`,
+      title: '쿠폰 사용',
+      message: `${voucher.reward_name} 쿠폰을 사용할까요?\n${roles.verifierName}에게 확인 요청이 갑니다.`,
     })
   }
 
@@ -540,14 +540,14 @@ export default function ChallengePage({ boardKey, userId }) {
       {isVerifier && pendingVouchers.length > 0 ? (
         <div className="panel-card use-requests">
           <div className="panel-card__head">
-            <h3 className="section-title">보상권 사용 요청</h3>
+            <h3 className="section-title">쿠폰 사용 요청</h3>
           </div>
           <ul className="item-list">
             {pendingVouchers.map((voucher) => (
               <li key={voucher.id} className="item-list__row item-list__row--request">
                 <div>
                   <strong>{roles.challengerName}</strong>님이{' '}
-                  <strong>{voucher.reward_name}</strong> 보상권을 사용하려고 합니다.
+                  <strong>{voucher.reward_name}</strong> 쿠폰을 사용하려고 합니다.
                 </div>
                 <div className="item-list__actions">
                   <button
@@ -724,7 +724,7 @@ export default function ChallengePage({ boardKey, userId }) {
                           onChange={(event) =>
                             updateReward(reward.id, { name: event.target.value })
                           }
-                          aria-label="보상 제목"
+                          aria-label="쿠폰 제목"
                         />
                         <label className="star-edit">
                           <span>★</span>
