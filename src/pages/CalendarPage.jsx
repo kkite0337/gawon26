@@ -80,41 +80,11 @@ function photoUrl(path) {
   return data.publicUrl
 }
 
-function compressImage(file) {
-  return new Promise((resolve, reject) => {
-    const image = new Image()
-    const url = URL.createObjectURL(file)
-    image.onload = () => {
-      const maxEdge = 1600
-      const scale = Math.min(1, maxEdge / Math.max(image.width, image.height))
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.max(1, Math.round(image.width * scale))
-      canvas.height = Math.max(1, Math.round(image.height * scale))
-      const context = canvas.getContext('2d')
-      context.drawImage(image, 0, 0, canvas.width, canvas.height)
-      canvas.toBlob(
-        (blob) => {
-          URL.revokeObjectURL(url)
-          if (!blob) reject(new Error('사진을 처리하지 못했습니다.'))
-          else resolve(blob)
-        },
-        'image/jpeg',
-        0.82,
-      )
-    }
-    image.onerror = () => {
-      URL.revokeObjectURL(url)
-      reject(new Error('사진을 불러오지 못했습니다.'))
-    }
-    image.src = url
-  })
-}
-
 async function uploadPhoto(file, eventId) {
-  const blob = await compressImage(file)
-  const path = `${eventId}-${Date.now()}.jpg`
-  const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, blob, {
-    contentType: 'image/jpeg',
+  const extension = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg'
+  const path = `${eventId}-${Date.now()}.${extension}`
+  const { error } = await supabase.storage.from(PHOTO_BUCKET).upload(path, file, {
+    contentType: file.type || 'application/octet-stream',
     upsert: false,
   })
   if (error) throw error
@@ -136,6 +106,7 @@ export default function CalendarPage({ userId }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [sideMode, setSideMode] = useState('summary')
+  const [summaryYear, setSummaryYear] = useState('')
   const [selectedDate, setSelectedDate] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
 
@@ -201,7 +172,8 @@ export default function CalendarPage({ userId }) {
         const [yearText, monthText] = key.split('-')
         return {
           key,
-          label: `${yearText}년 ${Number(monthText)}월`,
+          year: yearText,
+          label: `${Number(monthText)}월`,
           counts: CATEGORIES.map((category) => ({
             id: category.id,
             count: tally[category.id],
@@ -209,6 +181,26 @@ export default function CalendarPage({ userId }) {
         }
       })
   }, [events])
+
+  const yearGroups = useMemo(() => {
+    const groups = new Map()
+    for (const summary of monthSummaries) {
+      const months = groups.get(summary.year) ?? []
+      months.push(summary)
+      groups.set(summary.year, months)
+    }
+    return [...groups.entries()]
+      .sort((left, right) => right[0].localeCompare(left[0]))
+      .map(([year, months]) => ({
+        year,
+        months: months.slice().sort((left, right) => left.key.localeCompare(right.key)),
+      }))
+  }, [monthSummaries])
+
+  const activeSummaryYear = yearGroups.some((group) => group.year === summaryYear)
+    ? summaryYear
+    : yearGroups[0]?.year ?? ''
+  const visibleMonths = yearGroups.find((group) => group.year === activeSummaryYear)?.months ?? []
 
   const selectedEvents = selectedDate ? eventsByDate.get(selectedDate) ?? [] : []
 
@@ -266,11 +258,18 @@ export default function CalendarPage({ userId }) {
     setCursor(new Date(year, month + delta, 1))
   }
 
+  function dateBlocked(date, ignoreId = '', originalDate = '') {
+    if (ignoreId && date === originalDate) return false
+    return events.some((item) => item.event_date === date && item.id !== ignoreId)
+  }
+
   function openForm(date) {
-    setError('')
+    const nextDate = toDateInput(date)
+    setError(dateBlocked(nextDate) ? '같은 날에는 일정을 하나만 올릴 수 있습니다.' : '')
     setDraft({
       id: '',
-      date: toDateInput(date),
+      date: nextDate,
+      originalDate: '',
       category: '',
       title: '',
       detail: '',
@@ -286,6 +285,7 @@ export default function CalendarPage({ userId }) {
     setDraft({
       id: item.id,
       date: item.event_date,
+      originalDate: item.event_date,
       category: item.category,
       title: item.title,
       detail: item.detail ?? '',
@@ -336,6 +336,10 @@ export default function CalendarPage({ userId }) {
     const title = draft.title.trim()
     const detail = draft.detail.trim()
     if (!draft.date || !draft.category || !title) return
+    if (dateBlocked(draft.date, draft.id, draft.originalDate)) {
+      setError('같은 날에는 일정을 하나만 올릴 수 있습니다.')
+      return
+    }
 
     setBusy(true)
     setError('')
@@ -537,6 +541,45 @@ export default function CalendarPage({ userId }) {
             })}
           </div>
         </article>
+        {yearGroups.length > 0 ? (
+          <div className="year-summary">
+            <div className="calendar-tabs" role="tablist" aria-label="연도">
+              {yearGroups.map((group) => (
+                <button
+                  key={group.year}
+                  type="button"
+                  role="tab"
+                  aria-selected={group.year === activeSummaryYear}
+                  className={
+                    group.year === activeSummaryYear
+                      ? 'calendar-tabs__item calendar-tabs__item--active'
+                      : 'calendar-tabs__item'
+                  }
+                  onClick={() => setSummaryYear(group.year)}
+                >
+                  {group.year}년
+                </button>
+              ))}
+            </div>
+            <div className="month-summary">
+              {visibleMonths.map((summary) => (
+                <p key={summary.key} className="month-summary__item">
+                  <span className="month-summary__label">{summary.label}</span>
+                  <span className="month-summary__counts">
+                    {summary.counts.map((entry) => (
+                      <span
+                        key={entry.id}
+                        className={`month-summary__count month-summary__count--${entry.id}`}
+                      >
+                        {entry.count}
+                      </span>
+                    ))}
+                  </span>
+                </p>
+              ))}
+            </div>
+          </div>
+        ) : null}
         <aside className="panel-card calendar__side">
           <div className="calendar-tabs" role="tablist" aria-label="일정 보기">
             <button
@@ -623,25 +666,6 @@ export default function CalendarPage({ userId }) {
             <p className="agenda__empty">날짜를 선택하세요.</p>
           )}
         </aside>
-        {monthSummaries.length > 0 ? (
-          <div className="month-summary">
-            {monthSummaries.map((summary) => (
-              <p key={summary.key} className="month-summary__item">
-                <span className="month-summary__label">{summary.label}</span>
-                <span className="month-summary__counts">
-                  {summary.counts.map((entry) => (
-                    <span
-                      key={entry.id}
-                      className={`month-summary__count month-summary__count--${entry.id}`}
-                    >
-                      {entry.count}
-                    </span>
-                  ))}
-                </span>
-              </p>
-            ))}
-          </div>
-        ) : null}
       </div>
 
       <ConfirmDialog
@@ -678,9 +702,15 @@ export default function CalendarPage({ userId }) {
                   type="date"
                   required
                   value={draft.date}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, date: event.target.value }))
-                  }
+                  onChange={(event) => {
+                    const nextDate = event.target.value
+                    setDraft((current) => ({ ...current, date: nextDate }))
+                    setError(
+                      dateBlocked(nextDate, draft.id, draft.originalDate)
+                        ? '같은 날에는 일정을 하나만 올릴 수 있습니다.'
+                        : '',
+                    )
+                  }}
                 />
               </div>
 
@@ -768,7 +798,11 @@ export default function CalendarPage({ userId }) {
                 <button type="button" className="dialog__btn" onClick={closeForm} disabled={busy}>
                   취소
                 </button>
-                <button type="submit" className="dialog__btn dialog__btn--primary" disabled={busy}>
+                <button
+                  type="submit"
+                  className="dialog__btn dialog__btn--primary"
+                  disabled={busy || dateBlocked(draft.date, draft.id, draft.originalDate)}
+                >
                   {busy ? '저장 중' : draft.id ? '저장' : '추가'}
                 </button>
               </div>

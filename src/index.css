@@ -505,12 +505,26 @@ input {
   align-items: start;
 }
 
-.month-summary {
-  grid-column: 1 / -1;
+.month-cal {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.year-summary {
+  grid-column: 1;
+  grid-row: 2;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.7rem 1.25rem;
-  margin-top: 0.35rem;
+  gap: 0.65rem;
+}
+
+.calendar__side {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.month-summary {
+  display: grid;
+  gap: 0.45rem;
 }
 
 .month-summary__item {
@@ -668,8 +682,9 @@ input {
 .agenda__photo,
 .photo-field__preview {
   width: 100%;
-  max-height: 18rem;
-  object-fit: cover;
+  height: auto;
+  max-width: 100%;
+  object-fit: contain;
   border-radius: 10px;
   display: block;
 }
@@ -1097,9 +1112,15 @@ input {
 @media (max-width: 800px) {
   .challenge__grid,
   .calendar__grid,
-  .agenda__body,
-  .month-summary {
+  .agenda__body {
     grid-template-columns: 1fr;
+  }
+
+  .month-cal,
+  .year-summary,
+  .calendar__side {
+    grid-column: auto;
+    grid-row: auto;
   }
 
 }
