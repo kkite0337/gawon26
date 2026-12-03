@@ -139,7 +139,11 @@ export default function App() {
 
   if (session) {
     return (
-      <main className={tab === 'calendar' ? 'workspace workspace--wide' : 'workspace'}>
+      <main
+        className={
+          tab === 'calendar' || tab === 'agenda' ? 'workspace workspace--wide' : 'workspace'
+        }
+      >
         <StarEditAlert userId={session.id} />
         <div className="login__backdrop" aria-hidden="true" />
         <div className="login__grain" aria-hidden="true" />
