@@ -595,6 +595,11 @@ input {
   color: #7a45c4;
 }
 
+.month-summary__count--total {
+  margin-left: 0.2rem;
+  color: #111;
+}
+
 .calendar-tabs {
   display: flex;
   gap: 0.35rem;

@@ -174,14 +174,16 @@ export default function CalendarPage({ userId }) {
       .sort((left, right) => right[0].localeCompare(left[0]))
       .map(([key, tally]) => {
         const [yearText, monthText] = key.split('-')
+        const counts = CATEGORIES.map((category) => ({
+          id: category.id,
+          count: tally[category.id],
+        })).filter((entry) => entry.count > 0)
         return {
           key,
           year: yearText,
           label: `${Number(monthText)}월`,
-          counts: CATEGORIES.map((category) => ({
-            id: category.id,
-            count: tally[category.id],
-          })).filter((entry) => entry.count > 0),
+          counts,
+          total: counts.reduce((sum, entry) => sum + entry.count, 0),
         }
       })
   }, [events])
@@ -601,6 +603,9 @@ export default function CalendarPage({ userId }) {
                         {entry.count}
                       </span>
                     ))}
+                    <span className="month-summary__count month-summary__count--total">
+                      {summary.total}
+                    </span>
                   </span>
                 </button>
               ))}
