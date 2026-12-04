@@ -8,7 +8,8 @@ const CATEGORIES = [
   { id: 'home', label: '집' },
   { id: 'outing', label: '외출' },
   { id: 'travel', label: '여행' },
-  { id: 'other', label: '기타' },
+  { id: 'other', label: '근처외출' },
+  { id: 'misc', label: '기타' },
 ]
 
 function isSameDay(left, right) {
@@ -70,6 +71,9 @@ function friendlyError(message) {
   }
   if (/schema cache|does not exist|calendar_events/i.test(message ?? '')) {
     return '일정을 저장하려면 SQL을 한 번 실행해야 합니다.'
+  }
+  if (/check constraint/i.test(message ?? '')) {
+    return '새 분류를 저장하려면 SQL을 한 번 실행해야 합니다.'
   }
   return message
 }
@@ -161,7 +165,7 @@ export default function CalendarPage({ userId }) {
     for (const item of events) {
       const key = item.event_date.slice(0, 7)
       if (!tallies.has(key)) {
-        tallies.set(key, { home: 0, outing: 0, travel: 0, other: 0 })
+        tallies.set(key, { home: 0, outing: 0, travel: 0, other: 0, misc: 0 })
       }
       const tally = tallies.get(key)
       if (tally[item.category] != null) tally[item.category] += 1

@@ -591,6 +591,10 @@ input {
   color: #e08a28;
 }
 
+.month-summary__count--misc {
+  color: #7a45c4;
+}
+
 .calendar-tabs {
   display: flex;
   gap: 0.35rem;
@@ -679,6 +683,10 @@ input {
 
 .agenda__title--other {
   color: #c97816;
+}
+
+.agenda__title--misc {
+  color: #6a35b5;
 }
 
 .agenda__meta,
@@ -833,6 +841,11 @@ input {
   color: #7a4510;
 }
 
+.category-pick__item--misc {
+  background: #d9c4f5;
+  color: #532a86;
+}
+
 .month-cal__day--empty {
   background: transparent;
 }
@@ -878,6 +891,11 @@ input {
 
 .month-cal__num--other {
   background: #e09a45;
+  color: #fff;
+}
+
+.month-cal__num--misc {
+  background: #8d62d0;
   color: #fff;
 }
 
