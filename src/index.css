@@ -1562,6 +1562,23 @@ input {
   .schedule-todo {
     order: 3;
   }
+
+  .challenge__col,
+  .challenge__col--right {
+    display: contents;
+  }
+
+  .challenge__owned {
+    order: 1;
+  }
+
+  .challenge__rewards {
+    order: 2;
+  }
+
+  .challenge__tasks {
+    order: 3;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -713,7 +713,7 @@ export default function ChallengePage({ boardKey, userId }) {
 
       <div className="challenge__grid">
         <div className="challenge__col">
-          <div className="panel-card">
+          <div className="panel-card challenge__tasks">
             <div className="panel-card__head">
               <h3 className="section-title">챌린지 목록</h3>
               {isVerifier ? (
@@ -822,7 +822,7 @@ export default function ChallengePage({ boardKey, userId }) {
         </div>
 
         <div className="challenge__col challenge__col--right">
-          <div className="panel-card">
+          <div className="panel-card challenge__rewards">
             <div className="panel-card__head">
               <h3 className="section-title">쿠폰 목록</h3>
               {isVerifier ? (
@@ -918,7 +918,7 @@ export default function ChallengePage({ boardKey, userId }) {
             </ul>
           </div>
 
-          <div className="panel-card">
+          <div className="panel-card challenge__owned">
             <div className="panel-card__head">
               <h3 className="section-title">획득한 쿠폰</h3>
             </div>
