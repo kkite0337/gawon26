@@ -64,6 +64,13 @@ function formatFlashDate(deadline) {
   return `~${Number(month)}월${Number(day)}일`
 }
 
+function sortFlashesByDate(list) {
+  return list
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => String(a.item.deadline).localeCompare(String(b.item.deadline)) || a.index - b.index)
+    .map(({ item }) => item)
+}
+
 export default function ChallengePage({ boardKey, userId }) {
   const roles = BOARD_ROLES[boardKey]
   const isChallenger = userId === roles.challengerId
@@ -184,7 +191,6 @@ export default function ChallengePage({ boardKey, userId }) {
         .select('id, name, points, deadline, sort_order')
         .eq('board', boardKey)
         .order('deadline', { ascending: true })
-        .order('sort_order', { ascending: true })
 
       if (itemsError) throw itemsError
       const rows = (data ?? []).map((row) => ({
@@ -202,7 +208,7 @@ export default function ChallengePage({ boardKey, userId }) {
           .in('id', expiredIds)
         if (purgeError) throw purgeError
       }
-      return rows.filter((item) => !isFlashExpired(item.deadline))
+      return sortFlashesByDate(rows.filter((item) => !isFlashExpired(item.deadline)))
     }
 
     async function load() {
@@ -546,14 +552,18 @@ export default function ChallengePage({ boardKey, userId }) {
   function addFlash() {
     if (!isVerifier) return
     setEditingFlash(true)
-    setFlashes((prev) => [
-      ...prev,
-      { id: makeFlashId(), name: '새 챌린지', points: 1, deadline: earliestDeadline() },
-    ])
+    setFlashes((prev) =>
+      sortFlashesByDate([
+        ...prev,
+        { id: makeFlashId(), name: '새 챌린지', points: 1, deadline: earliestDeadline() },
+      ]),
+    )
   }
 
   function updateFlash(id, patch) {
-    setFlashes((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)))
+    setFlashes((prev) =>
+      sortFlashesByDate(prev.map((item) => (item.id === id ? { ...item, ...patch } : item))),
+    )
   }
 
   function askDeleteFlash(item) {
@@ -582,7 +592,7 @@ export default function ChallengePage({ boardKey, userId }) {
         points: Math.min(10, Math.max(1, Number(item.points) || 1)),
         deadline: item.deadline,
       }))
-      .sort((a, b) => a.deadline.localeCompare(b.deadline) || a.points - b.points)
+      .sort((a, b) => String(a.deadline).localeCompare(String(b.deadline)))
       .map((item, index) => ({ ...item, sort_order: index }))
 
     if (cleaned.some((item) => !item.name)) {
