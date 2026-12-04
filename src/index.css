@@ -304,16 +304,63 @@ input {
   color: var(--leaf);
 }
 
+.note-shell {
+  position: relative;
+}
+
+.note-colors,
 .note {
   width: 100%;
   min-height: min(55svh, 28rem);
   border: 1px solid var(--line);
   border-radius: 0;
-  background: rgba(255, 252, 246, 0.72);
   padding: 1rem 1.1rem;
+  line-height: 1.6;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  tab-size: 4;
+}
+
+.note-colors {
+  background: rgba(255, 252, 246, 0.72);
+  color: var(--ink);
+}
+
+.note {
+  background: rgba(255, 252, 246, 0.72);
   resize: vertical;
   outline: none;
-  line-height: 1.6;
+}
+
+.note--colored {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--ink);
+  background: transparent;
+  resize: none;
+  overflow: hidden;
+}
+
+.note--colored::selection {
+  background: rgba(35, 79, 62, 0.18);
+}
+
+.note-run--kkite {
+  color: #217a45;
+}
+
+.note-run--cjftn88 {
+  color: #8a5a32;
 }
 
 .note:focus {
