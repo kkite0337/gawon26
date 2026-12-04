@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { supabase } from '../lib/supabase'
+import { applyEdit, parseRuns, plainText, serializeRuns } from '../lib/textRuns'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
@@ -35,10 +36,62 @@ function categoryOf(id) {
   return CATEGORIES.find((item) => item.id === id)
 }
 
+function detailRunsOf(item) {
+  if (Array.isArray(item?.detailRuns)) return item.detailRuns
+  const runs = parseRuns(item?.detail)
+  if (runs.length === 1 && runs[0].by === '' && item?.created_by) {
+    return [{ by: item.created_by, text: runs[0].text }]
+  }
+  return runs
+}
+
+function withDetailRuns(row) {
+  const detailRuns = detailRunsOf(row)
+  return { ...row, detail: plainText(detailRuns), detailRuns }
+}
+
+function trimRuns(runs) {
+  const chars = []
+  for (const run of runs) {
+    for (const ch of run.text) chars.push({ by: run.by, ch })
+  }
+  let start = 0
+  let end = chars.length
+  while (start < end && /\s/.test(chars[start].ch)) start += 1
+  while (end > start && /\s/.test(chars[end - 1].ch)) end -= 1
+  const next = []
+  for (const item of chars.slice(start, end)) {
+    const last = next[next.length - 1]
+    if (last && last.by === item.by) last.text += item.ch
+    else next.push({ by: item.by, text: item.ch })
+  }
+  return next
+}
+
+function storedDetail(runs) {
+  const detailRuns = trimRuns(runs)
+  if (!plainText(detailRuns)) return { detail: '', detailRuns: [] }
+  return { detail: serializeRuns(detailRuns), detailRuns }
+}
+
+function DetailText({ runs }) {
+  if (!runs?.length || !plainText(runs).trim()) return null
+  return (
+    <p className="agenda__detail">
+      {runs.map((run, index) => (
+        <span key={index} className={run.by ? `detail-run detail-run--${run.by}` : undefined}>
+          {run.text}
+        </span>
+      ))}
+    </p>
+  )
+}
+
 function EventLine({ item, onEdit }) {
   const category = categoryOf(item.category)
   const imageUrl = photoUrl(item.photo_path)
-  const hasDetail = Boolean(item.detail)
+  const detailRuns = detailRunsOf(item)
+  const hasDetail = Boolean(plainText(detailRuns).trim())
   const hasPhoto = Boolean(imageUrl)
   return (
     <li className="agenda__item">
@@ -55,7 +108,7 @@ function EventLine({ item, onEdit }) {
       </div>
       {hasDetail || hasPhoto ? (
         <div className={hasDetail && hasPhoto ? 'agenda__body' : 'agenda__body agenda__body--single'}>
-          {hasDetail ? <p className="agenda__detail">{item.detail}</p> : null}
+          {hasDetail ? <DetailText runs={detailRuns} /> : null}
           {hasPhoto ? <img className="agenda__photo" src={imageUrl} alt={item.title} /> : null}
         </div>
       ) : null}
@@ -218,13 +271,13 @@ export default function CalendarPage({ userId }) {
     async function loadEvents() {
       let { data, error: loadError } = await supabase
         .from('calendar_events')
-        .select('id, event_date, category, title, detail, photo_path, created_at')
+        .select('id, event_date, category, title, detail, photo_path, created_by, created_at')
         .order('created_at', { ascending: true })
 
       if (loadError && /photo_path/i.test(loadError.message ?? '')) {
         const fallback = await supabase
           .from('calendar_events')
-          .select('id, event_date, category, title, detail, created_at')
+          .select('id, event_date, category, title, detail, created_by, created_at')
           .order('created_at', { ascending: true })
         data = fallback.data
         loadError = fallback.error
@@ -237,7 +290,7 @@ export default function CalendarPage({ userId }) {
         }
         return
       }
-      setEvents(data ?? [])
+      setEvents((data ?? []).map(withDetailRuns))
       setError('')
     }
 
@@ -288,6 +341,7 @@ export default function CalendarPage({ userId }) {
       category: '',
       title: '',
       detail: '',
+      detailRuns: [],
       photoPath: '',
       photoFile: null,
       photoPreview: '',
@@ -304,6 +358,7 @@ export default function CalendarPage({ userId }) {
       category: item.category,
       title: item.title,
       detail: item.detail ?? '',
+      detailRuns: detailRunsOf(item),
       photoPath: item.photo_path ?? '',
       photoFile: null,
       photoPreview: photoUrl(item.photo_path),
@@ -349,7 +404,9 @@ export default function CalendarPage({ userId }) {
     if (!draft || !supabase) return
 
     const title = draft.title.trim()
-    const detail = draft.detail.trim()
+    const packed = storedDetail(draft.detailRuns ?? [])
+    const detail = packed.detail
+    const detailRuns = packed.detailRuns
     if (!draft.date || !draft.category || !title) return
     if (dateBlocked(draft.date, draft.id, draft.originalDate)) {
       setError('같은 날에는 일정을 하나만 올릴 수 있습니다.')
@@ -398,7 +455,8 @@ export default function CalendarPage({ userId }) {
                 event_date: draft.date,
                 category: draft.category,
                 title,
-                detail,
+                detail: plainText(detailRuns),
+                detailRuns,
                 photo_path: photoPath,
               }
             : item,
@@ -429,7 +487,7 @@ export default function CalendarPage({ userId }) {
       return
     }
 
-    setEvents((current) => [...current, row])
+    setEvents((current) => [...current, { ...row, detail: plainText(detailRuns), detailRuns }])
     if (draft.photoPreview?.startsWith('blob:')) URL.revokeObjectURL(draft.photoPreview)
     setDraft(null)
   }
@@ -790,13 +848,31 @@ export default function CalendarPage({ userId }) {
 
               <div className="field">
                 <label htmlFor="event-detail">상세</label>
-                <textarea
-                  id="event-detail"
-                  value={draft.detail}
-                  onChange={(event) =>
-                    setDraft((current) => ({ ...current, detail: event.target.value }))
-                  }
-                />
+                <div className="detail-shell">
+                  <div className="detail-colors" aria-hidden="true">
+                    {(draft.detailRuns ?? []).map((run, index) => (
+                      <span
+                        key={index}
+                        className={run.by ? `detail-run detail-run--${run.by}` : undefined}
+                      >
+                        {run.text}
+                      </span>
+                    ))}
+                    {draft.detail.length === 0 || draft.detail.endsWith('\n') ? '\u200b' : null}
+                  </div>
+                  <textarea
+                    id="event-detail"
+                    value={draft.detail}
+                    onChange={(event) => {
+                      const next = event.target.value
+                      setDraft((current) => ({
+                        ...current,
+                        detail: next,
+                        detailRuns: applyEdit(current.detailRuns ?? [], next, userId ?? ''),
+                      }))
+                    }}
+                  />
+                </div>
               </div>
 
               <div className="field">

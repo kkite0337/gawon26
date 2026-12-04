@@ -761,9 +761,57 @@ input {
 
 .agenda__detail {
   margin: 0;
-  color: var(--ink-muted);
+  color: var(--ink);
   font-size: 0.86rem;
-  white-space: pre-line;
+  white-space: pre-wrap;
+}
+
+.detail-run--kkite {
+  color: #217a45;
+}
+
+.detail-run--cjftn88 {
+  color: #8a5a32;
+}
+
+.detail-shell {
+  position: relative;
+}
+
+.detail-colors,
+.event-form .detail-shell textarea {
+  width: 100%;
+  min-height: 5.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  padding: 0.65rem 0.7rem;
+  font: inherit;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.detail-colors {
+  color: var(--ink);
+}
+
+.event-form .detail-shell textarea {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--ink);
+  resize: none;
+  overflow: hidden;
+}
+
+.event-form .detail-shell textarea:focus {
+  border-color: var(--leaf);
 }
 
 .agenda__photo,

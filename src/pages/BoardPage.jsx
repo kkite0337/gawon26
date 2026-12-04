@@ -1,62 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { applyEdit, parseRuns, plainText, serializeRuns } from '../lib/textRuns'
 
 const NOTE_ID = 'main'
-const MARKER = '@@gawon-note@@'
 const NAMES = { kkite: '가연', cjftn88: '원규' }
-
-function plainText(runs) {
-  return runs.map((run) => run.text).join('')
-}
-
-function serialize(runs) {
-  return MARKER + JSON.stringify({ runs })
-}
-
-function parseNote(content) {
-  if (typeof content === 'string' && content.startsWith(MARKER)) {
-    try {
-      const parsed = JSON.parse(content.slice(MARKER.length))
-      if (Array.isArray(parsed.runs)) {
-        return parsed.runs
-          .filter((run) => run && typeof run.text === 'string')
-          .map((run) => ({ by: typeof run.by === 'string' ? run.by : '', text: run.text }))
-      }
-    } catch {
-      return content ? [{ by: '', text: content }] : []
-    }
-  }
-  return content ? [{ by: '', text: content }] : []
-}
-
-function applyEdit(runs, nextText, author) {
-  const prev = plainText(runs)
-  const chars = []
-  for (const run of runs) {
-    for (const ch of run.text) chars.push({ ch, by: run.by })
-  }
-
-  let start = 0
-  while (start < prev.length && start < nextText.length && prev[start] === nextText[start]) {
-    start += 1
-  }
-  let prevEnd = prev.length
-  let nextEnd = nextText.length
-  while (prevEnd > start && nextEnd > start && prev[prevEnd - 1] === nextText[nextEnd - 1]) {
-    prevEnd -= 1
-    nextEnd -= 1
-  }
-
-  const inserted = [...nextText.slice(start, nextEnd)].map((ch) => ({ ch, by: author }))
-  const merged = chars.slice(0, start).concat(inserted, chars.slice(prevEnd))
-  const nextRuns = []
-  for (const item of merged) {
-    const last = nextRuns[nextRuns.length - 1]
-    if (last && last.by === item.by) last.text += item.ch
-    else nextRuns.push({ by: item.by, text: item.ch })
-  }
-  return nextRuns
-}
 
 function authorName(id) {
   return NAMES[id] || id || ''
@@ -98,8 +45,8 @@ export default function BoardPage({ userId, onSyncState }) {
 
     function adopt(row) {
       if (!row || typeof row.content !== 'string') return
-      const nextRuns = parseNote(row.content)
-      if (serialize(nextRuns) === serialize(runsRef.current)) {
+      const nextRuns = parseRuns(row.content)
+      if (serializeRuns(nextRuns) === serializeRuns(runsRef.current)) {
         setUpdatedBy(row.updated_by ?? '')
         setUpdatedAt(row.updated_at ?? '')
         onSyncState?.('live')
@@ -165,7 +112,7 @@ export default function BoardPage({ userId, onSyncState }) {
       const updatedAtValue = new Date().toISOString()
       const { error: saveError } = await supabase.from('notes').upsert({
         id: NOTE_ID,
-        content: serialize(nextRuns),
+        content: serializeRuns(nextRuns),
         updated_at: updatedAtValue,
         updated_by: userRef.current,
       })
