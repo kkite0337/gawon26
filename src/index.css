@@ -873,6 +873,51 @@ input {
   display: none;
 }
 
+.personal-cal .month-cal__day {
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.personal-cal__dots {
+  display: flex;
+  justify-content: center;
+  gap: 0.18rem;
+  min-height: 0.38rem;
+}
+
+.personal-cal__dot {
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 999px;
+}
+
+.personal-cal__dot--kkite {
+  background: #217a45;
+}
+
+.personal-cal__dot--cjftn88 {
+  background: #8a5a32;
+}
+
+.personal-title--kkite {
+  color: #217a45;
+}
+
+.personal-title--cjftn88 {
+  color: #8a5a32;
+}
+
+.time-range {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.time-range input {
+  flex: 1;
+  min-width: 0;
+}
+
 .category-pick__item--home {
   background: #f7b7cb;
   color: #7a2344;

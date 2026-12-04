@@ -4,13 +4,15 @@ import { supabaseConfigured } from './lib/supabase'
 import AgendaPage from './pages/AgendaPage'
 import BoardPage from './pages/BoardPage'
 import CalendarPage from './pages/CalendarPage'
+import PersonalPage from './pages/PersonalPage'
 import ChallengePage from './pages/ChallengePage'
 import StarEditAlert from './components/StarEditAlert'
 
 const TABS = [
   { id: 'g-challenge', label: 'G챌린지' },
   { id: 'w-challenge', label: 'W챌린지' },
-  { id: 'calendar', label: '캘린더' },
+  { id: 'calendar', label: '기억 캘린더' },
+  { id: 'personal', label: '개인일정' },
   { id: 'agenda', label: '안건' },
   { id: 'tbd', label: '게시판' },
 ]
@@ -51,7 +53,9 @@ export default function App() {
     return (
       <main
         className={
-          tab === 'calendar' || tab === 'agenda' ? 'workspace workspace--wide' : 'workspace'
+          tab === 'calendar' || tab === 'personal' || tab === 'agenda'
+            ? 'workspace workspace--wide'
+            : 'workspace'
         }
       >
         <StarEditAlert userId={session.id} />
@@ -98,6 +102,8 @@ export default function App() {
         ) : null}
 
         {tab === 'calendar' ? <CalendarPage userId={session.id} /> : null}
+
+        {tab === 'personal' ? <PersonalPage userId={session.id} /> : null}
 
         {tab === 'agenda' ? <AgendaPage userId={session.id} /> : null}
 

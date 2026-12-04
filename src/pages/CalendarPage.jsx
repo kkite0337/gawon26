@@ -458,7 +458,7 @@ export default function CalendarPage({ userId }) {
   return (
     <section className="workspace__panel calendar-page">
       <div className="calendar-page__head">
-        <h2 className="page-title">캘린더</h2>
+        <h2 className="page-title">기억 캘린더</h2>
         <button
           type="button"
           className="calendar-add"
