@@ -3,7 +3,12 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import { supabase } from '../lib/supabase'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
-const DOT_AUTHORS = ['kkite', 'cjftn88']
+const KINDS = [
+  { id: 'personal', label: '개인일정' },
+  { id: 'together', label: '함께일정' },
+  { id: 'expected', label: '예상일정' },
+]
+const MARKS = ['kkite', 'cjftn88', 'together', 'expected-kkite', 'expected-cjftn88']
 
 function isSameDay(left, right) {
   return (
@@ -46,11 +51,33 @@ function missingTable(message) {
   return /schema cache|does not exist|personal_events/i.test(message ?? '')
 }
 
+function kindOf(value) {
+  return KINDS.find((item) => item.id === value)?.id ?? 'personal'
+}
+
+function markOf(item) {
+  const kind = kindOf(item?.category)
+  if (kind === 'together') return 'together'
+  const author = item?.created_by === 'cjftn88' ? 'cjftn88' : item?.created_by === 'kkite' ? 'kkite' : ''
+  if (!author) return ''
+  return kind === 'expected' ? `expected-${author}` : author
+}
+
+function withKind(row) {
+  return { ...row, category: kindOf(row?.category) }
+}
+
+function saveError(message) {
+  if (/category/i.test(message ?? '')) return '분류를 저장하려면 SQL을 한 번 실행해야 합니다.'
+  if (missingTable(message)) return '일정을 저장하려면 SQL을 한 번 실행해야 합니다.'
+  return message
+}
+
 function EventLine({ item, onEdit, onDelete }) {
   return (
     <li className="agenda__item">
       <div className="agenda__line">
-        <span className={`agenda__title personal-title personal-title--${item.created_by}`}>
+        <span className={`agenda__title personal-title personal-title--${markOf(item)}`}>
           {item.title}
         </span>
         <span className="agenda__line-end">
@@ -64,6 +91,7 @@ function EventLine({ item, onEdit, onDelete }) {
               삭제
             </button>
           ) : null}
+          <span className="agenda__meta">{KINDS.find((kind) => kind.id === kindOf(item.category)).label}</span>
           <span className="agenda__meta">{formatRange(item)}</span>
         </span>
       </div>
@@ -84,6 +112,7 @@ export default function PersonalPage({ userId }) {
   const [sideMode, setSideMode] = useState('summary')
   const [selectedDate, setSelectedDate] = useState('')
   const [pendingDelete, setPendingDelete] = useState(null)
+  const [categoryReady, setCategoryReady] = useState(false)
 
   const year = cursor.getFullYear()
   const month = cursor.getMonth()
@@ -142,17 +171,29 @@ export default function PersonalPage({ userId }) {
     let active = true
 
     async function loadEvents() {
-      const { data, error: loadError } = await supabase
+      let { data, error: loadError } = await supabase
         .from('personal_events')
-        .select('id, event_date, title, start_time, end_time, detail, created_by, created_at')
+        .select('id, event_date, category, title, start_time, end_time, detail, created_by, created_at')
         .order('event_date', { ascending: true })
+
+      let categoryReadyNow = true
+      if (loadError && /category/i.test(loadError.message ?? '')) {
+        categoryReadyNow = false
+        const fallback = await supabase
+          .from('personal_events')
+          .select('id, event_date, title, start_time, end_time, detail, created_by, created_at')
+          .order('event_date', { ascending: true })
+        data = fallback.data
+        loadError = fallback.error
+      }
 
       if (!active) return
       if (loadError) {
         if (!missingTable(loadError.message)) setError(loadError.message)
         return
       }
-      setEvents(data ?? [])
+      setCategoryReady(categoryReadyNow)
+      setEvents((data ?? []).map(withKind))
       setError('')
     }
 
@@ -187,6 +228,7 @@ export default function PersonalPage({ userId }) {
     setError('')
     setDraft({
       date: selectedDate,
+      category: 'personal',
       title: '',
       start: '',
       end: '',
@@ -200,6 +242,7 @@ export default function PersonalPage({ userId }) {
     setDraft({
       id: item.id,
       date: item.event_date,
+      category: kindOf(item.category),
       title: item.title ?? '',
       start: formatClock(item.start_time),
       end: formatClock(item.end_time),
@@ -220,12 +263,17 @@ export default function PersonalPage({ userId }) {
     const detail = draft.detail.trim()
     const start = formatClock(draft.start)
     const end = formatClock(draft.end)
-    if (!draft.date || !title || !start) return
+    if (!draft.date || !draft.category || !title || !start) return
     if (end && end <= start) {
       setError('끝시간은 시작시간보다 늦어야 합니다.')
       return
     }
 
+    const category = kindOf(draft.category)
+    if (!categoryReady && category !== 'personal') {
+      setError('분류를 저장하려면 SQL을 한 번 실행해야 합니다.')
+      return
+    }
     const fields = {
       event_date: draft.date,
       title,
@@ -233,6 +281,7 @@ export default function PersonalPage({ userId }) {
       end_time: end || null,
       detail,
     }
+    if (categoryReady) fields.category = category
     setBusy(true)
     setError('')
 
@@ -244,7 +293,7 @@ export default function PersonalPage({ userId }) {
         .eq('created_by', userId ?? '')
       setBusy(false)
       if (updateError) {
-        setError(updateError.message)
+        setError(saveError(updateError.message))
         return
       }
       setEvents((current) =>
@@ -266,11 +315,7 @@ export default function PersonalPage({ userId }) {
     const { error: insertError } = await supabase.from('personal_events').insert(row)
     setBusy(false)
     if (insertError) {
-      setError(
-        missingTable(insertError.message)
-          ? '개인일정을 저장하려면 SQL을 한 번 실행해야 합니다.'
-          : insertError.message,
-      )
+      setError(saveError(insertError.message))
       return
     }
     setEvents((current) => [...current, row])
@@ -332,9 +377,7 @@ export default function PersonalPage({ userId }) {
                 const isToday = date != null && isSameDay(date, today)
                 const dayKey = date == null ? '' : toDateInput(date)
                 const dayEvents = eventsByDate.get(dayKey) ?? []
-                const authors = DOT_AUTHORS.filter((id) =>
-                  dayEvents.some((item) => item.created_by === id),
-                )
+                const marks = MARKS.filter((id) => dayEvents.some((item) => markOf(item) === id))
                 const weekday = date == null ? -1 : date.getDay()
                 const className = [
                   'month-cal__day',
@@ -369,7 +412,7 @@ export default function PersonalPage({ userId }) {
                   >
                     <span className={numClass}>{day}</span>
                     <span className="personal-cal__dots">
-                      {authors.map((id) => (
+                      {marks.map((id) => (
                         <span key={id} className={`personal-cal__dot personal-cal__dot--${id}`} />
                       ))}
                     </span>
@@ -517,6 +560,33 @@ export default function PersonalPage({ userId }) {
                   }
                 />
               </div>
+              <fieldset className="field category-field">
+                <legend>분류</legend>
+                <div className="category-pick">
+                  {KINDS.map((item) => (
+                    <label
+                      key={item.id}
+                      className={
+                        draft.category === item.id
+                          ? `category-pick__item category-pick__item--${item.id} is-selected`
+                          : `category-pick__item category-pick__item--${item.id}`
+                      }
+                    >
+                      <input
+                        type="radio"
+                        name="personal-category"
+                        value={item.id}
+                        required
+                        checked={draft.category === item.id}
+                        onChange={() =>
+                          setDraft((current) => ({ ...current, category: item.id }))
+                        }
+                      />
+                      {item.label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
               <div className="field">
                 <label htmlFor="personal-title">일정제목</label>
                 <input

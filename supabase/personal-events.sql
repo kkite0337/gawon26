@@ -7,9 +7,18 @@ create table if not exists public.personal_events (
   start_time text not null,
   end_time text,
   detail text not null default '',
+  category text not null default 'personal',
   created_by text,
   created_at timestamptz not null default now()
 );
+
+alter table public.personal_events
+  add column if not exists category text not null default 'personal';
+
+alter table public.personal_events drop constraint if exists personal_events_category_check;
+alter table public.personal_events
+  add constraint personal_events_category_check
+  check (category in ('personal', 'together', 'expected'));
 
 grant select, insert, update, delete on table public.personal_events to anon, authenticated;
 

@@ -928,8 +928,10 @@ input {
 
 .personal-cal__dots {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
   gap: 0.18rem;
+  width: 2.5rem;
   min-height: 0.38rem;
 }
 
@@ -947,12 +949,36 @@ input {
   background: #8a5a32;
 }
 
+.personal-cal__dot--together {
+  background: #d97812;
+}
+
+.personal-cal__dot--expected-kkite {
+  background: #4ea36e;
+}
+
+.personal-cal__dot--expected-cjftn88 {
+  background: #b07d55;
+}
+
 .personal-title--kkite {
   color: #217a45;
 }
 
 .personal-title--cjftn88 {
   color: #8a5a32;
+}
+
+.personal-title--together {
+  color: #d97812;
+}
+
+.personal-title--expected-kkite {
+  color: #4ea36e;
+}
+
+.personal-title--expected-cjftn88 {
+  color: #b07d55;
 }
 
 .time-range {
@@ -1234,6 +1260,21 @@ input {
 
 .event-form textarea:focus {
   border-color: var(--leaf);
+}
+
+.event-form .field .category-pick__item--personal {
+  background: #cfe8d6;
+  color: #217a45;
+}
+
+.event-form .field .category-pick__item--together {
+  background: #f8d3a2;
+  color: #a85a10;
+}
+
+.event-form .field .category-pick__item--expected {
+  background: #e7f3ea;
+  color: #3f8f62;
 }
 
 .category-pick {
