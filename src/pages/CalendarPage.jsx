@@ -273,12 +273,15 @@ export default function CalendarPage({ userId }) {
     return events.some((item) => item.event_date === date && item.id !== ignoreId)
   }
 
-  function openForm(date) {
-    const nextDate = toDateInput(date)
-    setError(dateBlocked(nextDate) ? '같은 날에는 일정을 하나만 올릴 수 있습니다.' : '')
+  function openForm() {
+    if (!selectedDate) {
+      setError('날짜를 선택하세요.')
+      return
+    }
+    setError(dateBlocked(selectedDate) ? '같은 날에는 일정을 하나만 올릴 수 있습니다.' : '')
     setDraft({
       id: '',
-      date: nextDate,
+      date: selectedDate,
       originalDate: '',
       category: '',
       title: '',
@@ -458,7 +461,7 @@ export default function CalendarPage({ userId }) {
           type="button"
           className="calendar-add"
           aria-label="일정 추가"
-          onClick={() => openForm(today)}
+          onClick={openForm}
         >
           +
         </button>
@@ -532,7 +535,10 @@ export default function CalendarPage({ userId }) {
                   role="gridcell"
                   aria-current={isToday ? 'date' : undefined}
                   aria-pressed={selectedDate === dayKey}
-                  onClick={() => setSelectedDate(dayKey)}
+                  onClick={() => {
+                    setSelectedDate(dayKey)
+                    setError((current) => (current === '날짜를 선택하세요.' ? '' : current))
+                  }}
                 >
                   <span className={numClass}>{day}</span>
                   {dayEvents.length > 0 ? (
