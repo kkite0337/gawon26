@@ -1139,6 +1139,10 @@ input {
   color: #fff;
 }
 
+.month-cal__day--today .month-cal__num {
+  color: #d31212;
+}
+
 .challenge__grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
