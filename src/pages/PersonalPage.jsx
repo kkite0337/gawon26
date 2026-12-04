@@ -113,6 +113,10 @@ export default function PersonalPage({ userId }) {
   const [selectedDate, setSelectedDate] = useState('')
   const [pendingDelete, setPendingDelete] = useState(null)
   const [categoryReady, setCategoryReady] = useState(false)
+  const [todos, setTodos] = useState([])
+  const [todoText, setTodoText] = useState('')
+  const [todoError, setTodoError] = useState('')
+  const [todoBusy, setTodoBusy] = useState(false)
 
   const year = cursor.getFullYear()
   const month = cursor.getMonth()
@@ -206,6 +210,47 @@ export default function PersonalPage({ userId }) {
         { event: '*', schema: 'public', table: 'personal_events' },
         () => {
           void loadEvents()
+        },
+      )
+      .subscribe()
+
+    return () => {
+      active = false
+      void supabase.removeChannel(channel)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!supabase) return undefined
+
+    let active = true
+
+    async function loadTodos() {
+      const { data, error: loadError } = await supabase
+        .from('schedule_todos')
+        .select('id, body, done, created_by, created_at')
+        .order('created_at', { ascending: true })
+
+      if (!active) return
+      if (loadError) {
+        if (!/schema cache|does not exist|schedule_todos/i.test(loadError.message ?? '')) {
+          setTodoError(loadError.message)
+        }
+        return
+      }
+      setTodos(data ?? [])
+      setTodoError('')
+    }
+
+    void loadTodos()
+
+    const channel = supabase
+      .channel('schedule-todos')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'schedule_todos' },
+        () => {
+          void loadTodos()
         },
       )
       .subscribe()
@@ -323,6 +368,69 @@ export default function PersonalPage({ userId }) {
     setDraft(null)
   }
 
+  function todoSaveError(message) {
+    if (/schema cache|does not exist|schedule_todos/i.test(message ?? '')) {
+      return 'todo를 저장하려면 SQL을 한 번 실행해야 합니다.'
+    }
+    return message
+  }
+
+  async function addTodo(event) {
+    event.preventDefault()
+    const body = todoText.trim()
+    if (!body || !supabase || todoBusy) return
+    const row = {
+      id: createId(),
+      body,
+      done: false,
+      created_by: userId ?? '',
+      created_at: new Date().toISOString(),
+    }
+    setTodoBusy(true)
+    setTodoError('')
+    const { error: insertError } = await supabase.from('schedule_todos').insert(row)
+    setTodoBusy(false)
+    if (insertError) {
+      setTodoError(todoSaveError(insertError.message))
+      return
+    }
+    setTodos((current) => [...current, row])
+    setTodoText('')
+  }
+
+  async function toggleTodo(item) {
+    if (!supabase || todoBusy) return
+    const done = !item.done
+    setTodoBusy(true)
+    const { error: updateError } = await supabase
+      .from('schedule_todos')
+      .update({ done })
+      .eq('id', item.id)
+    setTodoBusy(false)
+    if (updateError) {
+      setTodoError(todoSaveError(updateError.message))
+      return
+    }
+    setTodos((current) => current.map((todo) => (todo.id === item.id ? { ...todo, done } : todo)))
+  }
+
+  async function deleteTodo(item) {
+    if (!supabase || !item || item.created_by !== userId || todoBusy) return
+    setTodoBusy(true)
+    setTodoError('')
+    const { error: deleteError } = await supabase
+      .from('schedule_todos')
+      .delete()
+      .eq('id', item.id)
+      .eq('created_by', userId)
+    setTodoBusy(false)
+    if (deleteError) {
+      setTodoError(todoSaveError(deleteError.message))
+      return
+    }
+    setTodos((current) => current.filter((todo) => todo.id !== item.id))
+  }
+
   async function deleteEvent(item) {
     if (!supabase || !item || item.created_by !== userId || busy) return
     setBusy(true)
@@ -421,6 +529,50 @@ export default function PersonalPage({ userId }) {
               })}
             </div>
           </article>
+          <section className="schedule-todo" aria-label="todo">
+            <h3 className="schedule-todo__title">todo</h3>
+            <form className="schedule-todo__form" onSubmit={addTodo}>
+              <input
+                aria-label="todo"
+                value={todoText}
+                onChange={(event) => setTodoText(event.target.value)}
+              />
+              <button type="submit" disabled={todoBusy}>
+                추가
+              </button>
+            </form>
+            {todoError ? <p className="form-error">{todoError}</p> : null}
+            {todos.length > 0 ? (
+              <ul className="schedule-todo__list">
+                {todos.map((item) => (
+                  <li
+                    key={item.id}
+                    className={
+                      item.done
+                        ? `schedule-todo__item schedule-todo__item--${item.created_by} is-done`
+                        : `schedule-todo__item schedule-todo__item--${item.created_by}`
+                    }
+                  >
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={Boolean(item.done)}
+                        onChange={() => {
+                          void toggleTodo(item)
+                        }}
+                      />
+                      <span>{item.body}</span>
+                    </label>
+                    {item.created_by === userId ? (
+                      <button type="button" className="text-action" onClick={() => void deleteTodo(item)}>
+                        삭제
+                      </button>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </section>
         </div>
         <aside className="panel-card calendar__side">
           <div className="calendar-tabs" role="tablist" aria-label="일정 보기">

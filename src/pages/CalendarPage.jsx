@@ -10,7 +10,6 @@ const CATEGORIES = [
   { id: 'outing', label: '외출' },
   { id: 'travel', label: '여행' },
   { id: 'other', label: '근처외출' },
-  { id: 'misc', label: '기타' },
 ]
 
 function isSameDay(left, right) {
@@ -218,7 +217,7 @@ export default function CalendarPage({ userId }) {
     for (const item of events) {
       const key = item.event_date.slice(0, 7)
       if (!tallies.has(key)) {
-        tallies.set(key, { home: 0, outing: 0, travel: 0, other: 0, misc: 0 })
+        tallies.set(key, { home: 0, outing: 0, travel: 0, other: 0 })
       }
       const tally = tallies.get(key)
       if (tally[item.category] != null) tally[item.category] += 1

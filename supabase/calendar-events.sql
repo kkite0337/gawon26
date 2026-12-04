@@ -3,7 +3,7 @@
 create table if not exists public.calendar_events (
   id text primary key,
   event_date date not null,
-  category text not null check (category in ('home', 'outing', 'travel', 'other', 'misc')),
+  category text not null check (category in ('home', 'outing', 'travel', 'other')),
   title text not null,
   detail text not null default '',
   created_by text,
@@ -30,7 +30,7 @@ end $$;
 
 alter table public.calendar_events
   add constraint calendar_events_category_check
-  check (category in ('home', 'outing', 'travel', 'other', 'misc'));
+  check (category in ('home', 'outing', 'travel', 'other'));
 
 grant select, insert, update, delete on table public.calendar_events to anon, authenticated;
 

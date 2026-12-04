@@ -583,6 +583,93 @@ input {
   gap: 0.65rem;
 }
 
+.schedule-todo {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.schedule-todo__title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--leaf);
+}
+
+.schedule-todo__form {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.schedule-todo__form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  padding: 0.35rem 0.1rem;
+  outline: none;
+  font: inherit;
+  color: var(--ink);
+}
+
+.schedule-todo__form input:focus {
+  border-bottom-color: var(--leaf);
+}
+
+.schedule-todo__form button {
+  border: 0;
+  background: transparent;
+  color: var(--leaf);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.schedule-todo__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.schedule-todo__item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.schedule-todo__item label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.schedule-todo__item span {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.schedule-todo__item--kkite {
+  color: #217a45;
+}
+
+.schedule-todo__item--cjftn88 {
+  color: #8a5a32;
+}
+
+.schedule-todo__item.is-done span {
+  text-decoration: line-through;
+}
+
+.schedule-todo__item input {
+  accent-color: currentColor;
+  margin-top: 0.18rem;
+}
+
 .month-summary {
   display: grid;
   gap: 0.45rem;
@@ -627,7 +714,7 @@ input {
 }
 
 .month-summary__count--outing {
-  color: #3c9a56;
+  color: #7a45c4;
 }
 
 .month-summary__count--travel {
@@ -636,10 +723,6 @@ input {
 
 .month-summary__count--other {
   color: #e08a28;
-}
-
-.month-summary__count--misc {
-  color: #7a45c4;
 }
 
 .month-summary__count--total {
@@ -726,7 +809,7 @@ input {
 }
 
 .agenda__title--outing {
-  color: #2f8a49;
+  color: #6a35b5;
 }
 
 .agenda__title--travel {
@@ -735,10 +818,6 @@ input {
 
 .agenda__title--other {
   color: #c97816;
-}
-
-.agenda__title--misc {
-  color: #6a35b5;
 }
 
 .agenda__meta,
@@ -998,8 +1077,8 @@ input {
 }
 
 .category-pick__item--outing {
-  background: #b7e0c2;
-  color: #1e5c32;
+  background: #d9c4f5;
+  color: #532a86;
 }
 
 .category-pick__item--travel {
@@ -1010,11 +1089,6 @@ input {
 .category-pick__item--other {
   background: #f8c98a;
   color: #7a4510;
-}
-
-.category-pick__item--misc {
-  background: #d9c4f5;
-  color: #532a86;
 }
 
 .month-cal__day--empty {
@@ -1051,7 +1125,7 @@ input {
 }
 
 .month-cal__num--outing {
-  background: #6fa872;
+  background: #8d62d0;
   color: #fff;
 }
 
@@ -1062,11 +1136,6 @@ input {
 
 .month-cal__num--other {
   background: #e09a45;
-  color: #fff;
-}
-
-.month-cal__num--misc {
-  background: #8d62d0;
   color: #fff;
 }
 
@@ -1260,6 +1329,11 @@ input {
 
 .event-form textarea:focus {
   border-color: var(--leaf);
+}
+
+.event-form .field .category-pick__item--outing {
+  background: #d9c4f5;
+  color: #532a86;
 }
 
 .event-form .field .category-pick__item--personal {
