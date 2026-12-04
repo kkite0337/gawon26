@@ -12,7 +12,7 @@ const TABS = [
   { id: 'g-challenge', label: 'G챌린지' },
   { id: 'w-challenge', label: 'W챌린지' },
   { id: 'calendar', label: '기억 캘린더' },
-  { id: 'personal', label: '개인일정' },
+  { id: 'personal', label: '일정 캘린더' },
   { id: 'agenda', label: '안건' },
   { id: 'tbd', label: '게시판' },
 ]

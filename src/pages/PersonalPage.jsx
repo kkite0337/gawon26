@@ -299,7 +299,7 @@ export default function PersonalPage({ userId }) {
   return (
     <section className="workspace__panel calendar-page">
       <div className="calendar-page__head">
-        <h2 className="page-title">개인일정</h2>
+        <h2 className="page-title">일정 캘린더</h2>
         <button type="button" className="calendar-add" aria-label="일정 추가" onClick={openForm}>
           +
         </button>
@@ -307,7 +307,7 @@ export default function PersonalPage({ userId }) {
       {error && !draft ? <p className="form-error">{error}</p> : null}
       <div className="calendar__grid">
         <div className="calendar__main">
-          <article className="panel-card month-cal personal-cal" aria-label="개인일정 캘린더">
+          <article className="panel-card month-cal personal-cal" aria-label="일정 캘린더">
             <div className="month-cal__head">
               <button type="button" className="month-cal__nav" aria-label="이전 달" onClick={() => shiftMonth(-1)}>
                 {'<'}
