@@ -1,5 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
   <rect width="32" height="32" rx="6" fill="#F6F1E6"/>
-  <path d="M9 23V9h4.1c2.7 0 4.4 1.5 4.4 3.9 0 1.7-.9 3-2.4 3.5L19.2 23h-2.9l-3.2-5.8H11.8V23H9zm3-8.2h1.1c1.3 0 2-.6 2-1.6s-.7-1.6-2-1.6H12v3.2z" fill="#234F3E"/>
-  <circle cx="23.5" cy="10" r="2" fill="#3F7A5F"/>
+  <text
+    x="16"
+    y="16"
+    text-anchor="middle"
+    dominant-baseline="central"
+    fill="#234F3E"
+    font-family="Segoe UI, system-ui, sans-serif"
+    font-size="15"
+    font-weight="700"
+    letter-spacing="-0.4"
+  >26</text>
 </svg>
