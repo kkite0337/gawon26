@@ -64,7 +64,9 @@ export default function AgendaPage({ userId }) {
         if (leftChecked) {
           return String(left.checked_at ?? '').localeCompare(String(right.checked_at ?? ''))
         }
-        return String(left.created_at ?? '').localeCompare(String(right.created_at ?? ''))
+        const leftEdited = left.updated_at || left.created_at
+        const rightEdited = right.updated_at || right.created_at
+        return String(leftEdited ?? '').localeCompare(String(rightEdited ?? ''))
       })
     const groups = [[], [], []]
     const rowCount = Math.ceil(saved.length / groups.length)
@@ -140,6 +142,18 @@ export default function AgendaPage({ userId }) {
     setError('')
   }
 
+  function openSaved(item) {
+    setForm({
+      id: item.id,
+      title: item.title ?? '',
+      detail: item.detail ?? '',
+      status: 'saved',
+    })
+    setShowDrafts(false)
+    setNotice('')
+    setError('')
+  }
+
   function openDraft(item) {
     setForm({
       id: item.id,
@@ -184,7 +198,7 @@ export default function AgendaPage({ userId }) {
         title,
         detail,
         status,
-        owner: userId ?? '',
+        owner: existingSaved?.owner || userId || '',
         column_index: columnIndex,
         checked: existingSaved?.checked ?? false,
         checked_at: existingSaved?.checked_at ?? null,
@@ -215,7 +229,7 @@ export default function AgendaPage({ userId }) {
       title,
       detail,
       status,
-      owner: userId ?? '',
+      owner: existingSaved?.owner || userId || '',
       column_index: columnIndex,
       checked: existingSaved?.checked ?? false,
       checked_at: existingSaved?.checked_at ?? null,
@@ -324,18 +338,27 @@ export default function AgendaPage({ userId }) {
                       }}
                     />
                     <span className="topic-card__author">{authorName(item.owner)}</span>
-                    <time className="topic-card__date" dateTime={item.created_at}>
-                      {formatWrittenDate(item.created_at)}
+                    <time className="topic-card__date" dateTime={item.updated_at || item.created_at}>
+                      {formatWrittenDate(item.updated_at || item.created_at)}
                     </time>
                     {editing ? (
-                      <button
-                        type="button"
-                        className="topic-card__remove"
-                        aria-label={`${item.title} 삭제`}
-                        onClick={() => setPendingDelete(item)}
-                      >
-                        ×
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          className="text-action"
+                          onClick={() => openSaved(item)}
+                        >
+                          수정
+                        </button>
+                        <button
+                          type="button"
+                          className="topic-card__remove"
+                          aria-label={`${item.title} 삭제`}
+                          onClick={() => setPendingDelete(item)}
+                        >
+                          ×
+                        </button>
+                      </>
                     ) : null}
                   </div>
                   <h3 className="topic-card__title">{item.title}</h3>
@@ -359,7 +382,7 @@ export default function AgendaPage({ userId }) {
             onClick={(event) => event.stopPropagation()}
           >
             <h3 id="agenda-form-title" className="dialog__title">
-              {form.status === 'draft' ? '임시저장 안건' : '안건 추가'}
+              {form.status === 'draft' ? '임시저장 안건' : form.status === 'saved' ? '안건 수정' : '안건 추가'}
             </h3>
             <form
               className="event-form"
@@ -423,24 +446,28 @@ export default function AgendaPage({ userId }) {
               {error ? <p className="form-error">{error}</p> : null}
 
               <div className="dialog__actions agenda-form__actions">
-                <button
-                  type="button"
-                  className="dialog__btn"
-                  disabled={busy}
-                  onClick={() => setShowDrafts((current) => !current)}
-                >
-                  저장목록
-                </button>
-                <button
-                  type="button"
-                  className="dialog__btn"
-                  disabled={busy}
-                  onClick={() => {
-                    void writeItem('draft')
-                  }}
-                >
-                  {busy ? '저장 중' : '임시저장'}
-                </button>
+                {form.status === 'saved' ? null : (
+                  <>
+                    <button
+                      type="button"
+                      className="dialog__btn"
+                      disabled={busy}
+                      onClick={() => setShowDrafts((current) => !current)}
+                    >
+                      저장목록
+                    </button>
+                    <button
+                      type="button"
+                      className="dialog__btn"
+                      disabled={busy}
+                      onClick={() => {
+                        void writeItem('draft')
+                      }}
+                    >
+                      {busy ? '저장 중' : '임시저장'}
+                    </button>
+                  </>
+                )}
                 <button type="submit" className="dialog__btn dialog__btn--primary" disabled={busy}>
                   {busy ? '저장 중' : '저장'}
                 </button>
