@@ -15,6 +15,55 @@ function makeRewardId() {
   return `r_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`
 }
 
+function makeFlashId() {
+  return `f_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`
+}
+
+function seoulNow() {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Seoul',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date())
+  const read = (type) => parts.find((part) => part.type === type)?.value ?? ''
+  return {
+    date: `${read('year')}-${read('month')}-${read('day')}`,
+    minutes: Number(read('hour')) * 60 + Number(read('minute')),
+  }
+}
+
+function addDays(isoDate, days) {
+  const [year, month, day] = isoDate.split('-').map(Number)
+  const next = new Date(Date.UTC(year, month - 1, day + days))
+  const y = next.getUTCFullYear()
+  const m = String(next.getUTCMonth() + 1).padStart(2, '0')
+  const d = String(next.getUTCDate()).padStart(2, '0')
+  return `${y}-${m}-${d}`
+}
+
+function isFlashExpired(deadline) {
+  if (!deadline) return false
+  const now = seoulNow()
+  if (deadline < now.date) return true
+  if (deadline > now.date) return false
+  return now.minutes >= 23 * 60 + 59
+}
+
+function earliestDeadline() {
+  const now = seoulNow()
+  if (now.minutes >= 23 * 60 + 59) return addDays(now.date, 1)
+  return now.date
+}
+
+function formatFlashDate(deadline) {
+  const [, month, day] = String(deadline).split('-')
+  return `~${Number(month)}월${Number(day)}일`
+}
+
 export default function ChallengePage({ boardKey, userId }) {
   const roles = BOARD_ROLES[boardKey]
   const isChallenger = userId === roles.challengerId
@@ -23,9 +72,11 @@ export default function ChallengePage({ boardKey, userId }) {
   const [points, setPoints] = useState(0)
   const [editAccess, setEditAccess] = useState(null)
   const [challenges, setChallenges] = useState([])
+  const [flashes, setFlashes] = useState([])
   const [rewards, setRewards] = useState([])
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState(false)
+  const [editingFlash, setEditingFlash] = useState(false)
   const [editingRewards, setEditingRewards] = useState(false)
   const [editingPoints, setEditingPoints] = useState(false)
   const [pointsDraft, setPointsDraft] = useState(0)
@@ -34,6 +85,7 @@ export default function ChallengePage({ boardKey, userId }) {
   const [busy, setBusy] = useState(false)
   const [dialog, setDialog] = useState(null)
   const editingRef = useRef(false)
+  const editingFlashRef = useRef(false)
   const editingRewardsRef = useRef(false)
 
   const pendingVouchers = useMemo(
@@ -48,6 +100,10 @@ export default function ChallengePage({ boardKey, userId }) {
   useEffect(() => {
     editingRef.current = editing
   }, [editing])
+
+  useEffect(() => {
+    editingFlashRef.current = editingFlash
+  }, [editingFlash])
 
   useEffect(() => {
     editingRewardsRef.current = editingRewards
@@ -122,6 +178,33 @@ export default function ChallengePage({ boardKey, userId }) {
       }))
     }
 
+    async function loadFlashes() {
+      const { data, error: itemsError } = await supabase
+        .from('flash_challenges')
+        .select('id, name, points, deadline, sort_order')
+        .eq('board', boardKey)
+        .order('deadline', { ascending: true })
+        .order('sort_order', { ascending: true })
+
+      if (itemsError) throw itemsError
+      const rows = (data ?? []).map((row) => ({
+        id: row.id,
+        name: row.name,
+        points: row.points,
+        deadline: row.deadline,
+      }))
+      const expiredIds = rows.filter((item) => isFlashExpired(item.deadline)).map((item) => item.id)
+      if (expiredIds.length > 0) {
+        const { error: purgeError } = await supabase
+          .from('flash_challenges')
+          .delete()
+          .eq('board', boardKey)
+          .in('id', expiredIds)
+        if (purgeError) throw purgeError
+      }
+      return rows.filter((item) => !isFlashExpired(item.deadline))
+    }
+
     async function load() {
       try {
         const [pointsRes, vouchersRes, challengeList, rewardList] = await Promise.all([
@@ -138,6 +221,15 @@ export default function ChallengePage({ boardKey, userId }) {
           loadChallenges(),
           loadRewards(),
         ])
+        let flashList = []
+        let flashOk = true
+        try {
+          flashList = await loadFlashes()
+        } catch (flashError) {
+          flashOk = false
+          if (!active) return
+          setError(flashError.message || '돌발 챌린지를 불러오지 못했습니다.')
+        }
 
         if (!active) return
 
@@ -156,10 +248,13 @@ export default function ChallengePage({ boardKey, userId }) {
         if (!editingRef.current) {
           setChallenges(cloneChallenges(challengeList))
         }
+        if (!editingFlashRef.current) {
+          setFlashes(cloneChallenges(flashList))
+        }
         if (!editingRewardsRef.current) {
           setRewards(cloneChallenges(rewardList))
         }
-        setError('')
+        if (flashOk) setError('')
       } catch (err) {
         if (!active) return
         setError(err.message || '불러오기 실패')
@@ -203,6 +298,23 @@ export default function ChallengePage({ boardKey, userId }) {
         {
           event: '*',
           schema: 'public',
+          table: 'flash_challenges',
+          filter: `board=eq.${boardKey}`,
+        },
+        () => {
+          if (editingFlashRef.current) return
+          void loadFlashes()
+            .then((list) => {
+              if (!editingFlashRef.current) setFlashes(cloneChallenges(list))
+            })
+            .catch((err) => setError(err.message || '돌발 챌린지 동기화 실패'))
+        },
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
           table: 'reward_items',
           filter: `board=eq.${boardKey}`,
         },
@@ -235,6 +347,15 @@ export default function ChallengePage({ boardKey, userId }) {
       )
       .subscribe()
 
+    const flashTimer = setInterval(() => {
+      if (editingFlashRef.current) return
+      void loadFlashes()
+        .then((list) => {
+          if (!editingFlashRef.current) setFlashes(cloneChallenges(list))
+        })
+        .catch((err) => setError(err.message || '돌발 챌린지 동기화 실패'))
+    }, 30000)
+
     const timer = setInterval(async () => {
       const { data, error: refreshError } = await supabase
         .from('board_points')
@@ -249,6 +370,7 @@ export default function ChallengePage({ boardKey, userId }) {
     return () => {
       active = false
       clearInterval(timer)
+      clearInterval(flashTimer)
       void supabase.removeChannel(channel)
     }
   }, [boardKey])
@@ -411,6 +533,136 @@ export default function ChallengePage({ boardKey, userId }) {
       setEditing(false)
     } catch (err) {
       setError(err.message || '저장에 실패했습니다.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function startEditFlash() {
+    if (!isVerifier) return
+    setEditingFlash(true)
+  }
+
+  function addFlash() {
+    if (!isVerifier) return
+    setEditingFlash(true)
+    setFlashes((prev) => [
+      ...prev,
+      { id: makeFlashId(), name: '새 챌린지', points: 1, deadline: earliestDeadline() },
+    ])
+  }
+
+  function updateFlash(id, patch) {
+    setFlashes((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)))
+  }
+
+  function askDeleteFlash(item) {
+    if (!isVerifier) return
+    setDialog({
+      type: 'deleteFlash',
+      flash: item,
+      title: '돌발 챌린지 삭제',
+      message: `"${item.name || '이 항목'}"을(를) 삭제할까요?`,
+    })
+  }
+
+  function removeFlash(flashId) {
+    setFlashes((prev) => prev.filter((item) => item.id !== flashId))
+    setDialog(null)
+  }
+
+  async function saveFlashes() {
+    if (!supabase || busy || !isVerifier) return
+
+    const cleaned = flashes
+      .map((item) => ({
+        id: item.id,
+        board: boardKey,
+        name: item.name.trim(),
+        points: Math.min(10, Math.max(1, Number(item.points) || 1)),
+        deadline: item.deadline,
+      }))
+      .sort((a, b) => a.deadline.localeCompare(b.deadline) || a.points - b.points)
+      .map((item, index) => ({ ...item, sort_order: index }))
+
+    if (cleaned.some((item) => !item.name)) {
+      setError('돌발 챌린지 제목을 모두 입력해 주세요.')
+      return
+    }
+    if (cleaned.some((item) => !item.deadline)) {
+      setError('돌발 챌린지 마감 날짜를 모두 선택해 주세요.')
+      return
+    }
+    if (cleaned.some((item) => isFlashExpired(item.deadline))) {
+      setError('마감 시각이 지난 돌발 챌린지는 저장할 수 없습니다.')
+      return
+    }
+
+    setBusy(true)
+    setError('')
+    try {
+      const { error: deleteError } = await supabase
+        .from('flash_challenges')
+        .delete()
+        .eq('board', boardKey)
+      if (deleteError) throw deleteError
+
+      if (cleaned.length > 0) {
+        const { error: insertError } = await supabase.from('flash_challenges').insert(cleaned)
+        if (insertError) throw insertError
+      }
+
+      setFlashes(
+        cleaned.map((item) => ({
+          id: item.id,
+          name: item.name,
+          points: item.points,
+          deadline: item.deadline,
+        })),
+      )
+      setEditingFlash(false)
+    } catch (err) {
+      setError(err.message || '저장에 실패했습니다.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function selectFlash(item) {
+    if (!supabase || busy || editingFlash || !isVerifier) return
+    setBusy(true)
+    setError('')
+    try {
+      if (isFlashExpired(item.deadline)) {
+        const { error: deleteError } = await supabase
+          .from('flash_challenges')
+          .delete()
+          .eq('board', boardKey)
+          .eq('id', item.id)
+        if (deleteError) throw deleteError
+        setFlashes((prev) => prev.filter((row) => row.id !== item.id))
+        return
+      }
+
+      const nextPoints = points + item.points
+      const { error: pointsError } = await supabase.from('board_points').upsert({
+        board: boardKey,
+        points: nextPoints,
+        updated_at: new Date().toISOString(),
+      })
+      if (pointsError) throw pointsError
+
+      const { error: deleteError } = await supabase
+        .from('flash_challenges')
+        .delete()
+        .eq('board', boardKey)
+        .eq('id', item.id)
+      if (deleteError) throw deleteError
+
+      setPoints(nextPoints)
+      setFlashes((prev) => prev.filter((row) => row.id !== item.id))
+    } catch (err) {
+      setError(err.message || '선택에 실패했습니다.')
     } finally {
       setBusy(false)
     }
@@ -603,6 +855,7 @@ export default function ChallengePage({ boardKey, userId }) {
     if (dialog.type === 'claim') void claimReward(dialog.reward)
     if (dialog.type === 'use') void requestUseVoucher(dialog.voucher)
     if (dialog.type === 'deleteChallenge') removeChallenge(dialog.challenge.id)
+    if (dialog.type === 'deleteFlash') removeFlash(dialog.flash.id)
     if (dialog.type === 'deleteReward') removeReward(dialog.reward.id)
   }
 
@@ -713,6 +966,116 @@ export default function ChallengePage({ boardKey, userId }) {
 
       <div className="challenge__grid">
         <div className="challenge__col">
+          <div className="panel-card challenge__flash">
+            <div className="panel-card__head">
+              <h3 className="section-title">돌발 챌린지</h3>
+              {isVerifier ? (
+                <div className="panel-card__actions">
+                  <button type="button" className="text-action" disabled={busy} onClick={addFlash}>
+                    추가
+                  </button>
+                  <button
+                    type="button"
+                    className="text-action"
+                    disabled={busy}
+                    onClick={startEditFlash}
+                  >
+                    수정
+                  </button>
+                  <button
+                    type="button"
+                    className="text-action text-action--strong"
+                    disabled={busy || !editingFlash}
+                    onClick={() => void saveFlashes()}
+                  >
+                    저장
+                  </button>
+                </div>
+              ) : null}
+            </div>
+            {flashes.length === 0 && !editingFlash ? (
+              <p className="workspace__hint">등록된 돌발 챌린지가 없습니다.</p>
+            ) : (
+              <ul className="item-list">
+                {flashes.map((item) => (
+                  <li key={item.id} className="item-list__row">
+                    {editingFlash && isVerifier ? (
+                      <div className="item-list__inline item-list__inline--edit">
+                        <input
+                          className="edit-input edit-input--date"
+                          type="date"
+                          min={earliestDeadline()}
+                          value={item.deadline}
+                          onChange={(event) =>
+                            updateFlash(item.id, { deadline: event.target.value })
+                          }
+                          aria-label="마감 날짜"
+                        />
+                        <input
+                          className="edit-input"
+                          value={item.name}
+                          onChange={(event) => updateFlash(item.id, { name: event.target.value })}
+                          aria-label="돌발 챌린지 제목"
+                        />
+                        <label className="star-edit">
+                          <span>★</span>
+                          <input
+                            className="edit-input edit-input--num"
+                            type="number"
+                            min="1"
+                            max="10"
+                            value={item.points}
+                            onChange={(event) =>
+                              updateFlash(item.id, { points: Number(event.target.value) })
+                            }
+                            aria-label="별 개수"
+                          />
+                        </label>
+                      </div>
+                    ) : isVerifier ? (
+                      <div className="item-list__inline item-list__inline--flash">
+                        <span className="flash-date">{formatFlashDate(item.deadline)}</span>
+                        <span className="item-list__name">{item.name}</span>
+                        <span className="item-list__stars" aria-label={`${item.points}점`}>
+                          {'★'.repeat(item.points)}
+                        </span>
+                      </div>
+                    ) : (
+                      <div className="item-list__inline item-list__inline--flash">
+                        <span className="flash-date">{formatFlashDate(item.deadline)}</span>
+                        <span className="item-list__name">{item.name}</span>
+                      </div>
+                    )}
+                    {editingFlash && isVerifier ? (
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label="삭제"
+                        disabled={busy}
+                        onClick={() => askDeleteFlash(item)}
+                      >
+                        ×
+                      </button>
+                    ) : isVerifier ? (
+                      <button
+                        type="button"
+                        className="chip-btn chip-btn--primary"
+                        disabled={busy}
+                        onClick={() => void selectFlash(item)}
+                      >
+                        선택
+                      </button>
+                    ) : (
+                      <span className="item-list__stars item-list__stars--end" aria-label={`${item.points}점`}>
+                        {'★'.repeat(item.points)}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
           <div className="panel-card challenge__tasks">
             <div className="panel-card__head">
               <h3 className="section-title">챌린지 목록</h3>

@@ -1159,6 +1159,35 @@ input {
   align-items: start;
 }
 
+.challenge__col {
+  display: grid;
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.item-list__inline--flash {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.item-list__inline--flash .item-list__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flash-date {
+  flex-shrink: 0;
+  font-weight: 700;
+  color: var(--leaf);
+}
+
+.edit-input--date {
+  flex: 0 0 8.6rem;
+  width: 8.6rem;
+}
+
 .challenge__col--right {
   display: grid;
   gap: 0.85rem;
@@ -1585,8 +1614,12 @@ input {
     order: 2;
   }
 
-  .challenge__tasks {
+  .challenge__flash {
     order: 3;
+  }
+
+  .challenge__tasks {
+    order: 4;
   }
 }
 
