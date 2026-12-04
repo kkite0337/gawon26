@@ -54,14 +54,10 @@ export default function AgendaPage({ userId }) {
   const [pendingDelete, setPendingDelete] = useState(null)
 
   const columns = useMemo(() => {
-    const groups = [[], [], []]
-    for (const item of items) {
-      if (item.status !== 'saved') continue
-      const index = Number(item.column_index)
-      groups[index === 1 || index === 2 ? index : 0].push(item)
-    }
-    for (const group of groups) {
-      group.sort((left, right) => {
+    const saved = items
+      .filter((item) => item.status === 'saved')
+      .slice()
+      .sort((left, right) => {
         const leftChecked = Boolean(left.checked)
         const rightChecked = Boolean(right.checked)
         if (leftChecked !== rightChecked) return leftChecked ? 1 : -1
@@ -70,7 +66,12 @@ export default function AgendaPage({ userId }) {
         }
         return String(left.created_at ?? '').localeCompare(String(right.created_at ?? ''))
       })
-    }
+    const groups = [[], [], []]
+    const rowCount = Math.ceil(saved.length / groups.length)
+    saved.forEach((item, index) => {
+      const column = rowCount === 0 ? 0 : Math.min(groups.length - 1, Math.floor(index / rowCount))
+      groups[column].push(item)
+    })
     return groups
   }, [items])
 
