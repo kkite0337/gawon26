@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import ConfirmDialog from '../components/ConfirmDialog'
 import { supabase } from '../lib/supabase'
 
 const EMPTY_FORM = { id: '', title: '', detail: '', status: '' }
@@ -49,6 +50,8 @@ export default function AgendaPage({ userId }) {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState(null)
 
   const columns = useMemo(() => {
     const groups = [[], [], []]
@@ -260,13 +263,40 @@ export default function AgendaPage({ userId }) {
     }
   }
 
+  async function deleteItem(item) {
+    if (!supabase || !item) return
+    setBusy(true)
+    const { error: deleteError } = await supabase.from('agenda_items').delete().eq('id', item.id)
+    setBusy(false)
+    if (deleteError) {
+      setError(
+        missingTable(deleteError.message)
+          ? '안건을 저장하려면 SQL을 한 번 실행해야 합니다.'
+          : deleteError.message,
+      )
+      return
+    }
+    setItems((current) => current.filter((row) => row.id !== item.id))
+    setPendingDelete(null)
+  }
+
   return (
     <section className="workspace__panel">
       <div className="calendar-page__head">
         <h2 className="page-title">안건</h2>
-        <button type="button" className="calendar-add" aria-label="안건 추가" onClick={openForm}>
-          +
-        </button>
+        <div className="agenda-page__actions">
+          <button
+            type="button"
+            className={editing ? 'agenda-edit agenda-edit--active' : 'agenda-edit'}
+            aria-pressed={editing}
+            onClick={() => setEditing((current) => !current)}
+          >
+            수정
+          </button>
+          <button type="button" className="calendar-add" aria-label="안건 추가" onClick={openForm}>
+            +
+          </button>
+        </div>
       </div>
 
       {error && !form ? <p className="form-error">{error}</p> : null}
@@ -296,6 +326,16 @@ export default function AgendaPage({ userId }) {
                     <time className="topic-card__date" dateTime={item.created_at}>
                       {formatWrittenDate(item.created_at)}
                     </time>
+                    {editing ? (
+                      <button
+                        type="button"
+                        className="topic-card__remove"
+                        aria-label={`${item.title} 삭제`}
+                        onClick={() => setPendingDelete(item)}
+                      >
+                        ×
+                      </button>
+                    ) : null}
                   </div>
                   <h3 className="topic-card__title">{item.title}</h3>
                   {item.detail ? <p className="topic-card__detail">{item.detail}</p> : null}
@@ -408,6 +448,24 @@ export default function AgendaPage({ userId }) {
           </div>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="안건 삭제"
+        message={
+          pendingDelete?.title
+            ? `${pendingDelete.title} 안건을 삭제할까요?`
+            : '이 안건을 삭제할까요?'
+        }
+        confirmLabel="삭제"
+        cancelLabel="취소"
+        onConfirm={() => {
+          void deleteItem(pendingDelete)
+        }}
+        onCancel={() => {
+          if (!busy) setPendingDelete(null)
+        }}
+      />
     </section>
   )
 }

@@ -480,6 +480,28 @@ input {
   gap: 1rem;
 }
 
+.agenda-page__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.agenda-edit {
+  height: 2.75rem;
+  border: 1px solid var(--leaf);
+  border-radius: 0.85rem;
+  background: transparent;
+  color: var(--leaf);
+  font-weight: 700;
+  padding: 0 0.9rem;
+  cursor: pointer;
+}
+
+.agenda-edit--active {
+  background: var(--leaf);
+  color: var(--ivory);
+}
+
 .calendar-add {
   width: 2.75rem;
   height: 2.75rem;
@@ -1203,6 +1225,20 @@ input {
   margin-left: auto;
   color: var(--ink-muted);
   font-size: 0.78rem;
+}
+
+.topic-card__remove {
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #8a3a2a;
+  font-size: 1.25rem;
+  line-height: 1;
+  padding: 0 0 0.08rem;
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 .topic-card--checked {
