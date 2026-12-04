@@ -13,19 +13,3 @@ Login + realtime shared note for [gawon26.kr](http://gawon26.kr).
 npm install
 npm run dev
 ```
-
-## Realtime site sync (auto deploy)
-
-Watch local files and push to GitHub Pages automatically:
-
-```bash
-npm run sync
-```
-
-One-shot deploy:
-
-```bash
-npm run sync:once
-```
-
-Use `http://gawon26.kr/` until GitHub finishes issuing HTTPS.

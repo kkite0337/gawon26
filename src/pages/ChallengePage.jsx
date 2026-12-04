@@ -386,14 +386,6 @@ export default function ChallengePage({ boardKey, userId }) {
     setBusy(true)
     setError('')
     try {
-      const { error: checkError } = await supabase.from('challenge_checks').upsert({
-        board: boardKey,
-        challenge_id: challenge.id,
-        completed: true,
-        completed_at: new Date().toISOString(),
-      })
-      if (checkError) throw checkError
-
       const nextPoints = points + challenge.points
       const { error: pointsError } = await supabase.from('board_points').upsert({
         board: boardKey,

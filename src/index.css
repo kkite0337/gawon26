@@ -300,14 +300,6 @@ input {
   letter-spacing: -0.02em;
 }
 
-.field-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--leaf);
-}
-
 .note-shell {
   position: relative;
 }
@@ -1288,19 +1280,10 @@ input {
   color: var(--ivory);
 }
 
-.chip-btn--done {
-  border-color: var(--line);
-  color: var(--ink-muted);
-}
-
 .status-tag {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--ink-muted);
-}
-
-.status-tag--done {
-  color: var(--leaf-mid);
 }
 
 .use-requests {

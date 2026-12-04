@@ -7,9 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview",
-    "sync": "node scripts/sync.mjs",
-    "sync:once": "node scripts/sync.mjs --once"
+    "preview": "vite preview"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -20,7 +18,6 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
-    "chokidar": "^6.0.0",
     "oxlint": "^1.90.0",
     "vite": "^8.3.6"
   }
