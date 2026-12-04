@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import ConfirmDialog from '../components/ConfirmDialog'
 import { supabase } from '../lib/supabase'
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
@@ -45,14 +46,26 @@ function missingTable(message) {
   return /schema cache|does not exist|personal_events/i.test(message ?? '')
 }
 
-function EventLine({ item }) {
+function EventLine({ item, onEdit, onDelete }) {
   return (
     <li className="agenda__item">
       <div className="agenda__line">
         <span className={`agenda__title personal-title personal-title--${item.created_by}`}>
           {item.title}
         </span>
-        <span className="agenda__meta">{formatRange(item)}</span>
+        <span className="agenda__line-end">
+          {onEdit ? (
+            <button type="button" className="text-action" onClick={() => onEdit(item)}>
+              수정
+            </button>
+          ) : null}
+          {onDelete ? (
+            <button type="button" className="text-action" onClick={() => onDelete(item)}>
+              삭제
+            </button>
+          ) : null}
+          <span className="agenda__meta">{formatRange(item)}</span>
+        </span>
       </div>
       {item.detail ? <p className="agenda__detail">{item.detail}</p> : null}
     </li>
@@ -70,6 +83,7 @@ export default function PersonalPage({ userId }) {
   const [busy, setBusy] = useState(false)
   const [sideMode, setSideMode] = useState('summary')
   const [selectedDate, setSelectedDate] = useState('')
+  const [pendingDelete, setPendingDelete] = useState(null)
 
   const year = cursor.getFullYear()
   const month = cursor.getMonth()
@@ -180,6 +194,19 @@ export default function PersonalPage({ userId }) {
     })
   }
 
+  function openEdit(item) {
+    if (!item || item.created_by !== userId) return
+    setError('')
+    setDraft({
+      id: item.id,
+      date: item.event_date,
+      title: item.title ?? '',
+      start: formatClock(item.start_time),
+      end: formatClock(item.end_time),
+      detail: item.detail ?? '',
+    })
+  }
+
   function closeForm() {
     if (busy) return
     setDraft(null)
@@ -199,19 +226,43 @@ export default function PersonalPage({ userId }) {
       return
     }
 
-    const id = createId()
-    const row = {
-      id,
+    const fields = {
       event_date: draft.date,
       title,
       start_time: start,
       end_time: end || null,
       detail,
-      created_by: userId ?? '',
-      created_at: new Date().toISOString(),
     }
     setBusy(true)
     setError('')
+
+    if (draft.id) {
+      const { error: updateError } = await supabase
+        .from('personal_events')
+        .update(fields)
+        .eq('id', draft.id)
+        .eq('created_by', userId ?? '')
+      setBusy(false)
+      if (updateError) {
+        setError(updateError.message)
+        return
+      }
+      setEvents((current) =>
+        current.map((item) =>
+          item.id === draft.id && item.created_by === userId ? { ...item, ...fields } : item,
+        ),
+      )
+      setSelectedDate(draft.date)
+      setDraft(null)
+      return
+    }
+
+    const row = {
+      id: createId(),
+      ...fields,
+      created_by: userId ?? '',
+      created_at: new Date().toISOString(),
+    }
     const { error: insertError } = await supabase.from('personal_events').insert(row)
     setBusy(false)
     if (insertError) {
@@ -225,6 +276,24 @@ export default function PersonalPage({ userId }) {
     setEvents((current) => [...current, row])
     setSelectedDate(draft.date)
     setDraft(null)
+  }
+
+  async function deleteEvent(item) {
+    if (!supabase || !item || item.created_by !== userId || busy) return
+    setBusy(true)
+    setError('')
+    const { error: deleteError } = await supabase
+      .from('personal_events')
+      .delete()
+      .eq('id', item.id)
+      .eq('created_by', userId)
+    setBusy(false)
+    setPendingDelete(null)
+    if (deleteError) {
+      setError(deleteError.message)
+      return
+    }
+    setEvents((current) => current.filter((event) => event.id !== item.id))
   }
 
   return (
@@ -359,12 +428,41 @@ export default function PersonalPage({ userId }) {
             )
           ) : selectedDate ? (
             <div className="agenda">
-              <h3 className="agenda__date">{formatDayLabel(selectedDate)}</h3>
+              <div className="agenda__head">
+                <h3 className="agenda__date">{formatDayLabel(selectedDate)}</h3>
+                {selectedEvents.length === 1 && selectedEvents[0].created_by === userId ? (
+                  <div className="agenda__actions">
+                    <button
+                      type="button"
+                      className="text-action"
+                      onClick={() => openEdit(selectedEvents[0])}
+                    >
+                      수정
+                    </button>
+                    <button
+                      type="button"
+                      className="text-action"
+                      onClick={() => setPendingDelete(selectedEvents[0])}
+                    >
+                      삭제
+                    </button>
+                  </div>
+                ) : null}
+              </div>
               {selectedEvents.length > 0 ? (
                 <ul className="agenda__list">
-                  {selectedEvents.map((item) => (
-                    <EventLine key={item.id} item={item} />
-                  ))}
+                  {selectedEvents.map((item) => {
+                    const mine = item.created_by === userId
+                    const onLine = mine && selectedEvents.length > 1
+                    return (
+                      <EventLine
+                        key={item.id}
+                        item={item}
+                        onEdit={onLine ? openEdit : null}
+                        onDelete={onLine ? setPendingDelete : null}
+                      />
+                    )
+                  })}
                 </ul>
               ) : (
                 <p className="agenda__empty">일정이 없습니다.</p>
@@ -376,6 +474,24 @@ export default function PersonalPage({ userId }) {
         </aside>
       </div>
 
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title="일정 삭제"
+        message={
+          pendingDelete
+            ? `${formatDayLabel(pendingDelete.event_date)} ${pendingDelete.title} 일정을 삭제할까요?`
+            : ''
+        }
+        confirmLabel="삭제"
+        cancelLabel="취소"
+        onConfirm={() => {
+          void deleteEvent(pendingDelete)
+        }}
+        onCancel={() => {
+          if (!busy) setPendingDelete(null)
+        }}
+      />
+
       {draft ? (
         <div className="dialog-backdrop" role="presentation" onClick={closeForm}>
           <div
@@ -386,7 +502,7 @@ export default function PersonalPage({ userId }) {
             onClick={(event) => event.stopPropagation()}
           >
             <h3 id="personal-form-title" className="dialog__title">
-              일정 추가
+              {draft.id ? '일정 수정' : '일정 추가'}
             </h3>
             <form className="event-form" onSubmit={handleSubmit}>
               <div className="field">
@@ -454,7 +570,7 @@ export default function PersonalPage({ userId }) {
                   취소
                 </button>
                 <button type="submit" className="dialog__btn dialog__btn--primary" disabled={busy}>
-                  {busy ? '저장 중' : '추가'}
+                  {busy ? '저장 중' : draft.id ? '저장' : '추가'}
                 </button>
               </div>
             </form>
