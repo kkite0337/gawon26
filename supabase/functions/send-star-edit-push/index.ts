@@ -6,9 +6,19 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-const BOARD_TARGETS = {
-  g: { userId: 'kkite', verifierName: '원규' },
-  w: { userId: 'cjftn88', verifierName: '가연' },
+const BOARDS = {
+  g: {
+    challengerId: 'kkite',
+    challengerName: '가연',
+    verifierId: 'cjftn88',
+    verifierName: '원규',
+  },
+  w: {
+    challengerId: 'cjftn88',
+    challengerName: '원규',
+    verifierId: 'kkite',
+    verifierName: '가연',
+  },
 }
 
 function json(body, status = 200) {
@@ -31,30 +41,54 @@ Deno.serve(async (req) => {
   }
 
   let board = ''
+  let kind = 'star-edit'
+  let voucherId = ''
   try {
     const body = await req.json()
     board = typeof body?.board === 'string' ? body.board : ''
+    kind = body?.kind === 'coupon-use' ? 'coupon-use' : 'star-edit'
+    voucherId = typeof body?.voucherId === 'string' ? body.voucherId : ''
   } catch {
     return json({ error: '요청 내용을 읽지 못했습니다.' }, 400)
   }
 
-  const target = BOARD_TARGETS[board]
-  if (!target) return json({ error: '알 수 없는 보드입니다.' }, 400)
+  const roles = BOARDS[board]
+  if (!roles) return json({ error: '알 수 없는 보드입니다.' }, 400)
 
   const supabase = createClient(supabaseUrl, serviceKey)
-  const { data: points, error: pointsError } = await supabase
-    .from('board_points')
-    .select('edit_access')
-    .eq('board', board)
-    .maybeSingle()
-  if (pointsError) return json({ error: pointsError.message }, 500)
-  if (points?.edit_access !== 'pending') return json({ sent: 0, skipped: true })
+  let targetUserId = roles.challengerId
+  let title = '보유 별 수정'
+  let message = `${roles.verifierName}님이 보유 별을 수정하려고 합니다.`
+
+  if (kind === 'coupon-use') {
+    if (!voucherId) return json({ error: '쿠폰을 찾지 못했습니다.' }, 400)
+    const { data: voucher, error: voucherError } = await supabase
+      .from('vouchers')
+      .select('board, reward_name, status')
+      .eq('id', voucherId)
+      .maybeSingle()
+    if (voucherError) return json({ error: voucherError.message }, 500)
+    if (!voucher || voucher.board !== board || voucher.status !== 'pending') {
+      return json({ sent: 0, skipped: true })
+    }
+    targetUserId = roles.verifierId
+    title = '쿠폰 사용 요청'
+    message = `${roles.challengerName}님이 ${voucher.reward_name} 쿠폰을 사용하려고 합니다.`
+  } else {
+    const { data: points, error: pointsError } = await supabase
+      .from('board_points')
+      .select('edit_access')
+      .eq('board', board)
+      .maybeSingle()
+    if (pointsError) return json({ error: pointsError.message }, 500)
+    if (points?.edit_access !== 'pending') return json({ sent: 0, skipped: true })
+  }
 
   const staleBefore = new Date(Date.now() - 45000).toISOString()
   const { data: subscriptions, error: subscriptionError } = await supabase
     .from('push_subscriptions')
     .select('endpoint, p256dh, auth, app_visible, visible_at')
-    .eq('user_id', target.userId)
+    .eq('user_id', targetUserId)
   if (subscriptionError) return json({ error: subscriptionError.message }, 500)
 
   const deliverable = (subscriptions ?? []).filter((row) => {
@@ -66,8 +100,8 @@ Deno.serve(async (req) => {
   webpush.setVapidDetails('https://gawon26.kr', publicKey, privateKey)
 
   const payload = JSON.stringify({
-    title: '보유 별 수정',
-    body: `${target.verifierName}님이 보유 별을 수정하려고 합니다.`,
+    title,
+    body: message,
     url: '/',
   })
 

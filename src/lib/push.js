@@ -134,3 +134,10 @@ export async function notifyStarEditRequest(board) {
     body: { board },
   })
 }
+
+export async function notifyCouponUseRequest(board, voucherId) {
+  if (!supabase) return
+  await supabase.functions.invoke('send-star-edit-push', {
+    body: { board, kind: 'coupon-use', voucherId },
+  })
+}

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { BOARD_ROLES, CHALLENGES, REWARDS } from '../data/catalog'
-import { notifyStarEditRequest } from '../lib/push'
+import { notifyCouponUseRequest, notifyStarEditRequest } from '../lib/push'
 import { supabase } from '../lib/supabase'
 
 function cloneChallenges(list) {
@@ -971,6 +971,7 @@ export default function ChallengePage({ boardKey, userId }) {
           item.id === voucher.id ? { ...item, status: 'pending' } : item,
         ),
       )
+      void notifyCouponUseRequest(boardKey, voucher.id).catch(() => {})
     } catch (err) {
       setError(err.message || '사용 요청에 실패했습니다.')
     } finally {
