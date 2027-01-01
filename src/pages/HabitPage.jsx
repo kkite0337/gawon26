@@ -1055,25 +1055,23 @@ export default function HabitPage({ boardKey, userId }) {
                       {'★'.repeat(item.stars)}
                     </span>
                   </div>
-                  {Array.from({ length: 7 }, (_, column) => {
-                    const slot = column - (7 - item.times)
-                    if (slot < 0) {
-                      return <div key={column} className="habit-week__cell" />
-                    }
-                    const on = weeklyChecks.has(slotKey(item.id, slot))
-                    return (
-                      <div key={column} className="habit-week__cell">
-                        <button
-                          type="button"
-                          className={on ? 'habit-week__box habit-week__box--on' : 'habit-week__box'}
-                          aria-pressed={on}
-                          aria-label={`${item.name} ${slot + 1}번째`}
-                          disabled={!canCheck || busy}
-                          onClick={() => void toggleWeeklyCheck(item.id, slot)}
-                        />
-                      </div>
-                    )
-                  })}
+                  <div className="habit-week__checks">
+                    {Array.from({ length: item.times }, (_, slot) => {
+                      const on = weeklyChecks.has(slotKey(item.id, slot))
+                      return (
+                        <div key={slot} className="habit-week__cell">
+                          <button
+                            type="button"
+                            className={on ? 'habit-week__box habit-week__box--on' : 'habit-week__box'}
+                            aria-pressed={on}
+                            aria-label={`${item.name} ${slot + 1}번째`}
+                            disabled={!canCheck || busy}
+                            onClick={() => void toggleWeeklyCheck(item.id, slot)}
+                          />
+                        </div>
+                      )
+                    })}
+                  </div>
                 </div>
             ))}
           </div>

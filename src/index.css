@@ -684,12 +684,48 @@ input {
 }
 
 .habit-week--plain {
+  display: flex;
+  flex-direction: column;
   margin-top: 0.35rem;
 }
 
+.habit-week--plain .habit-week__row {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.7rem;
+  border-top: 1px solid var(--line);
+}
+
 .habit-week--plain .habit-week__name {
+  flex: 1 1 auto;
+  min-width: 0;
+  border-top: 0;
   flex-wrap: wrap;
-  gap: 0.2rem 0.4rem;
+  align-items: center;
+  gap: 0.15rem 0.4rem;
+}
+
+.habit-week--plain .habit-week__name > span:first-child {
+  min-width: 0;
+}
+
+.habit-week--plain .item-list__stars {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.habit-week__checks {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.28rem;
+  flex-shrink: 0;
+}
+
+.habit-week--plain .habit-week__cell {
+  min-height: 0;
+  border-top: 0;
 }
 
 .habit-week__box:disabled {
