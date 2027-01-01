@@ -100,9 +100,9 @@ export default function App() {
           <ChallengePage boardKey="w" userId={session.id} />
         ) : null}
 
-        {tab === 'g-habit' ? <HabitPage title="G습관" /> : null}
+        {tab === 'g-habit' ? <HabitPage boardKey="g" userId={session.id} /> : null}
 
-        {tab === 'w-habit' ? <HabitPage title="W습관" /> : null}
+        {tab === 'w-habit' ? <HabitPage boardKey="w" userId={session.id} /> : null}
 
         {tab === 'calendar' ? <CalendarPage userId={session.id} /> : null}
 
