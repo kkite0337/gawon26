@@ -76,6 +76,10 @@ function digitsOnly(value) {
   return String(value ?? '').replace(/\D/g, '')
 }
 
+function sortWeeklyByStars(list) {
+  return [...list].sort((a, b) => clampCount(a.stars, 10) - clampCount(b.stars, 10))
+}
+
 function promptStorageKey(kind, board, stamp, itemId = '') {
   if (kind === 'daily') return `gawon26.habit-prompt.v2.${kind}.${board}.${stamp}.${itemId}`
   return `gawon26.habit-prompt.${kind}.${board}.${stamp}.${itemId}`
@@ -272,12 +276,14 @@ export default function HabitPage({ boardKey, userId }) {
         id: item.id,
         name: item.name,
       }))
-      const nextWeekly = (weeklyRes.data ?? []).map((item) => ({
-        id: item.id,
-        name: item.name,
-        times: item.times,
-        stars: item.stars,
-      }))
+      const nextWeekly = sortWeeklyByStars(
+        (weeklyRes.data ?? []).map((item) => ({
+          id: item.id,
+          name: item.name,
+          times: item.times,
+          stars: item.stars,
+        })),
+      )
       setSavedItems(nextItems)
       setSavedWeekly(nextWeekly)
       if (!editingRef.current) setItems(nextItems)
@@ -539,12 +545,16 @@ export default function HabitPage({ boardKey, userId }) {
   async function saveWeeklyItems() {
     if (!supabase || busy || !canEdit) return
 
-    const cleaned = weeklyItems.map((item, index) => ({
-      id: item.id,
-      board: boardKey,
-      name: item.name.trim(),
-      times: clampCount(item.times, 7),
-      stars: clampCount(item.stars, 10),
+    const cleaned = sortWeeklyByStars(
+      weeklyItems.map((item) => ({
+        id: item.id,
+        board: boardKey,
+        name: item.name.trim(),
+        times: clampCount(item.times, 7),
+        stars: clampCount(item.stars, 10),
+      })),
+    ).map((item, index) => ({
+      ...item,
       sort_order: index,
     }))
 
