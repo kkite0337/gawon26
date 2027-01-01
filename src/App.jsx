@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getSession, signInWithId, signOut } from './lib/auth'
-import { clearPushNotifications } from './lib/push'
+import { clearPushNotifications, setPushAppVisible } from './lib/push'
 import { supabaseConfigured } from './lib/supabase'
 import AgendaPage from './pages/AgendaPage'
 import BoardPage from './pages/BoardPage'
@@ -43,6 +43,30 @@ export default function App() {
       window.removeEventListener('pageshow', clear)
     }
   }, [])
+
+  useEffect(() => {
+    if (!session?.id) return undefined
+
+    const syncVisible = () => {
+      void setPushAppVisible(session.id, document.visibilityState === 'visible').catch(() => {})
+    }
+    const markHidden = () => {
+      void setPushAppVisible(session.id, false).catch(() => {})
+    }
+
+    syncVisible()
+    const timer = window.setInterval(syncVisible, 15000)
+    document.addEventListener('visibilitychange', syncVisible)
+    window.addEventListener('pageshow', syncVisible)
+    window.addEventListener('pagehide', markHidden)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', syncVisible)
+      window.removeEventListener('pageshow', syncVisible)
+      window.removeEventListener('pagehide', markHidden)
+      void setPushAppVisible(session.id, false).catch(() => {})
+    }
+  }, [session?.id])
 
   function handleSubmit(event) {
     event.preventDefault()

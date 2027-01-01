@@ -67,6 +67,8 @@ async function saveSubscription(userId, subscription) {
     p256dh,
     auth,
     updated_at: new Date().toISOString(),
+    app_visible: document.visibilityState === 'visible',
+    visible_at: new Date().toISOString(),
   })
   if (error) throw error
 }
@@ -107,6 +109,23 @@ export async function syncPushSubscription(userId) {
   const subscription = await registration.pushManager.getSubscription()
   if (!subscription) return
   await saveSubscription(userId, subscription)
+}
+
+export async function setPushAppVisible(userId, visible) {
+  if (!userId || !supabase || !('serviceWorker' in navigator)) return
+  const registration = await navigator.serviceWorker.ready
+  const subscription = await registration.pushManager.getSubscription()
+  if (!subscription) return
+  const { error } = await supabase
+    .from('push_subscriptions')
+    .update({
+      app_visible: visible,
+      visible_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    })
+    .eq('user_id', userId)
+    .eq('endpoint', subscription.endpoint)
+  if (error) throw error
 }
 
 export async function notifyStarEditRequest(board) {

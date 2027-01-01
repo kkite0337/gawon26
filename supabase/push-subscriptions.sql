@@ -7,8 +7,14 @@ create table if not exists public.push_subscriptions (
   p256dh text not null,
   auth text not null,
   updated_at timestamptz not null default now(),
+  app_visible boolean not null default false,
+  visible_at timestamptz,
   primary key (user_id, endpoint)
 );
+
+alter table public.push_subscriptions
+  add column if not exists app_visible boolean not null default false,
+  add column if not exists visible_at timestamptz;
 
 grant select, insert, update, delete on table public.push_subscriptions to anon, authenticated;
 

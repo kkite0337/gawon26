@@ -21,11 +21,17 @@ self.addEventListener('push', (event) => {
   }
 
   event.waitUntil(
-    self.registration.showNotification(payload.title || 'gawon', {
-      body: payload.body || '',
-      icon: '/assets/apple-touch-icon.png',
-      badge: '/assets/favicon-48.png',
-      data: { url: payload.url || '/' },
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (windows) => {
+      const appOpen = windows.some((client) => client.visibilityState === 'visible')
+      await self.registration.showNotification(payload.title || '보유 별 수정', {
+        body: payload.body || '',
+        icon: '/assets/apple-touch-icon.png',
+        badge: '/assets/favicon-48.png',
+        data: { url: payload.url || '/' },
+      })
+      if (!appOpen) return
+      const notifications = await self.registration.getNotifications()
+      notifications.forEach((notification) => notification.close())
     }),
   )
 })

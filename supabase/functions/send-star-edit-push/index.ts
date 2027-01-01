@@ -50,11 +50,18 @@ Deno.serve(async (req) => {
   if (pointsError) return json({ error: pointsError.message }, 500)
   if (points?.edit_access !== 'pending') return json({ sent: 0, skipped: true })
 
+  const staleBefore = new Date(Date.now() - 45000).toISOString()
   const { data: subscriptions, error: subscriptionError } = await supabase
     .from('push_subscriptions')
-    .select('endpoint, p256dh, auth')
+    .select('endpoint, p256dh, auth, app_visible, visible_at')
     .eq('user_id', target.userId)
   if (subscriptionError) return json({ error: subscriptionError.message }, 500)
+
+  const deliverable = (subscriptions ?? []).filter((row) => {
+    if (!row.app_visible) return true
+    if (!row.visible_at) return true
+    return row.visible_at < staleBefore
+  })
 
   webpush.setVapidDetails('https://gawon26.kr', publicKey, privateKey)
 
@@ -65,7 +72,7 @@ Deno.serve(async (req) => {
   })
 
   let sent = 0
-  for (const row of subscriptions ?? []) {
+  for (const row of deliverable) {
     try {
       await webpush.sendNotification(
         {
