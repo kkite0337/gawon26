@@ -254,6 +254,7 @@ input {
   flex-wrap: wrap;
   gap: 0.35rem 0.15rem;
   align-items: center;
+  justify-content: center;
 }
 
 .tabnav__item {
