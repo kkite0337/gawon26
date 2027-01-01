@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { BOARD_ROLES, CHALLENGES, REWARDS } from '../data/catalog'
-import { notifyCouponUseRequest, notifyStarEditRequest } from '../lib/push'
+import { notifyCouponUseRequest, notifyFlashChallengeRegistered, notifyStarEditRequest } from '../lib/push'
 import { supabase } from '../lib/supabase'
 
 function cloneChallenges(list) {
@@ -691,6 +691,14 @@ export default function ChallengePage({ boardKey, userId }) {
     setBusy(true)
     setError('')
     try {
+      const { data: existing, error: existingError } = await supabase
+        .from('flash_challenges')
+        .select('id')
+        .eq('board', boardKey)
+      if (existingError) throw existingError
+      const existingIds = new Set((existing ?? []).map((item) => item.id))
+      const registeredNew = cleaned.some((item) => !existingIds.has(item.id))
+
       const { error: deleteError } = await supabase
         .from('flash_challenges')
         .delete()
@@ -711,6 +719,7 @@ export default function ChallengePage({ boardKey, userId }) {
         })),
       )
       setEditingFlash(false)
+      if (registeredNew) void notifyFlashChallengeRegistered(boardKey).catch(() => {})
     } catch (err) {
       setError(err.message || '저장에 실패했습니다.')
     } finally {

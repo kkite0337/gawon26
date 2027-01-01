@@ -141,3 +141,10 @@ export async function notifyCouponUseRequest(board, voucherId) {
     body: { board, kind: 'coupon-use', voucherId },
   })
 }
+
+export async function notifyFlashChallengeRegistered(board) {
+  if (!supabase) return
+  await supabase.functions.invoke('send-star-edit-push', {
+    body: { board, kind: 'flash-register' },
+  })
+}

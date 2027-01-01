@@ -46,7 +46,8 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json()
     board = typeof body?.board === 'string' ? body.board : ''
-    kind = body?.kind === 'coupon-use' ? 'coupon-use' : 'star-edit'
+    kind =
+      body?.kind === 'coupon-use' || body?.kind === 'flash-register' ? body.kind : 'star-edit'
     voucherId = typeof body?.voucherId === 'string' ? body.voucherId : ''
   } catch {
     return json({ error: '요청 내용을 읽지 못했습니다.' }, 400)
@@ -74,6 +75,17 @@ Deno.serve(async (req) => {
     targetUserId = roles.verifierId
     title = '쿠폰 사용 요청'
     message = `${roles.challengerName}님이 ${voucher.reward_name} 쿠폰을 사용하려고 합니다.`
+  } else if (kind === 'flash-register') {
+    const { data: flashes, error: flashError } = await supabase
+      .from('flash_challenges')
+      .select('id')
+      .eq('board', board)
+      .limit(1)
+    if (flashError) return json({ error: flashError.message }, 500)
+    if (!flashes?.length) return json({ sent: 0, skipped: true })
+    targetUserId = roles.challengerId
+    title = '돌발 챌린지 등록!'
+    message = '돌발 챌린지가 등록됐어요. 확인해보세요!'
   } else {
     const { data: points, error: pointsError } = await supabase
       .from('board_points')
