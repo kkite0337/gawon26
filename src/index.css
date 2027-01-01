@@ -453,10 +453,6 @@ input {
   width: min(76rem, 100%);
 }
 
-.workspace--wide .habit {
-  width: 100%;
-}
-
 .habit {
   display: grid;
   gap: 1rem;
