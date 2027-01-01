@@ -171,6 +171,8 @@ export default function HabitPage({ boardKey, userId }) {
       if (!active) return
       if (requestError) {
         setError(requestError.message)
+        setRequestStatus(null)
+        setRequestReady(true)
         return
       }
       setRequestStatus(data?.status ?? null)
