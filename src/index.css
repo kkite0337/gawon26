@@ -597,7 +597,7 @@ input {
 .habit-week {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(7, 2.05rem);
-  column-gap: 0.22rem;
+  column-gap: 0;
   align-items: stretch;
   margin-top: 0.15rem;
 }
@@ -685,7 +685,7 @@ input {
 
   .habit-week {
     grid-template-columns: minmax(0, 1fr) repeat(7, 2.4rem);
-    column-gap: 0.35rem;
+    column-gap: 0;
   }
 
   .habit-week__box {
