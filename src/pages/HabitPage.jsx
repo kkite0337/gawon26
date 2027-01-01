@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { BOARD_ROLES } from '../data/catalog'
+import { notifyHabitStarRequest } from '../lib/push'
 import { supabase } from '../lib/supabase'
 
 const MAX_LENGTH = 100
@@ -781,6 +782,7 @@ export default function HabitPage({ boardKey, userId }) {
       if (requestError) throw requestError
       setRequestItemIds(itemIds)
       setStarPrompt(false)
+      void notifyHabitStarRequest(boardKey, { kind: 'daily', requestDate: today.iso }).catch(() => {})
     } catch (err) {
       setError(err.message || '별 요청에 실패했습니다.')
     } finally {
@@ -804,6 +806,11 @@ export default function HabitPage({ boardKey, userId }) {
       })
       if (requestError) throw requestError
       setWeeklyRequests((prev) => ({ ...prev, [weeklyPrompt.id]: 'pending' }))
+      void notifyHabitStarRequest(boardKey, {
+        kind: 'weekly',
+        weekStart,
+        itemId: weeklyPrompt.id,
+      }).catch(() => {})
       setWeeklyPrompt(null)
     } catch (err) {
       setError(err.message || '별 요청에 실패했습니다.')

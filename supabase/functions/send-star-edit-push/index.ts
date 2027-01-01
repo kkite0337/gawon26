@@ -43,12 +43,22 @@ Deno.serve(async (req) => {
   let board = ''
   let kind = 'star-edit'
   let voucherId = ''
+  let requestKind = ''
+  let requestDate = ''
+  let weekStart = ''
+  let itemId = ''
   try {
     const body = await req.json()
     board = typeof body?.board === 'string' ? body.board : ''
     kind =
-      body?.kind === 'coupon-use' || body?.kind === 'flash-register' ? body.kind : 'star-edit'
+      body?.kind === 'coupon-use' || body?.kind === 'flash-register' || body?.kind === 'habit-star'
+        ? body.kind
+        : 'star-edit'
     voucherId = typeof body?.voucherId === 'string' ? body.voucherId : ''
+    requestKind = body?.requestKind === 'weekly' ? 'weekly' : 'daily'
+    requestDate = typeof body?.requestDate === 'string' ? body.requestDate : ''
+    weekStart = typeof body?.weekStart === 'string' ? body.weekStart : ''
+    itemId = typeof body?.itemId === 'string' ? body.itemId : ''
   } catch {
     return json({ error: '요청 내용을 읽지 못했습니다.' }, 400)
   }
@@ -86,6 +96,42 @@ Deno.serve(async (req) => {
     targetUserId = roles.challengerId
     title = '돌발 챌린지 등록!'
     message = '돌발 챌린지가 등록됐어요. 확인해보세요!'
+  } else if (kind === 'habit-star') {
+    const who = roles.challengerName === '가연' ? '가연이가' : '원규가'
+    let habitLabel = '매일'
+    if (requestKind === 'weekly') {
+      if (!weekStart || !itemId) return json({ error: '습관을 찾지 못했습니다.' }, 400)
+      const { data: weeklyRequest, error: weeklyError } = await supabase
+        .from('habit_weekly_star_requests')
+        .select('status')
+        .eq('board', board)
+        .eq('week_start', weekStart)
+        .eq('item_id', itemId)
+        .maybeSingle()
+      if (weeklyError) return json({ error: weeklyError.message }, 500)
+      if (weeklyRequest?.status !== 'pending') return json({ sent: 0, skipped: true })
+      const { data: weeklyItem, error: itemError } = await supabase
+        .from('habit_weekly_items')
+        .select('name')
+        .eq('board', board)
+        .eq('id', itemId)
+        .maybeSingle()
+      if (itemError) return json({ error: itemError.message }, 500)
+      habitLabel = weeklyItem?.name?.trim() || '일주일'
+    } else {
+      if (!requestDate) return json({ error: '습관을 찾지 못했습니다.' }, 400)
+      const { data: dailyRequest, error: dailyError } = await supabase
+        .from('habit_star_requests')
+        .select('status')
+        .eq('board', board)
+        .eq('request_date', requestDate)
+        .maybeSingle()
+      if (dailyError) return json({ error: dailyError.message }, 500)
+      if (dailyRequest?.status !== 'pending') return json({ sent: 0, skipped: true })
+    }
+    targetUserId = roles.verifierId
+    title = '별 부여 요청'
+    message = `${who} ${habitLabel} 습관을 완료했습니다. 별을 부여해보세요!`
   } else {
     const { data: points, error: pointsError } = await supabase
       .from('board_points')

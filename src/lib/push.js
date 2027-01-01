@@ -148,3 +148,17 @@ export async function notifyFlashChallengeRegistered(board) {
     body: { board, kind: 'flash-register' },
   })
 }
+
+export async function notifyHabitStarRequest(board, request) {
+  if (!supabase) return
+  await supabase.functions.invoke('send-star-edit-push', {
+    body: {
+      board,
+      kind: 'habit-star',
+      requestKind: request.kind,
+      requestDate: request.requestDate,
+      weekStart: request.weekStart,
+      itemId: request.itemId,
+    },
+  })
+}
