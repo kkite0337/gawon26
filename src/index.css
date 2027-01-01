@@ -1511,9 +1511,13 @@ input {
 .item-list__end {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.45rem;
   flex-shrink: 0;
   margin-left: auto;
+}
+
+.challenge__tasks .item-list__name {
+  min-width: 0;
 }
 
 .item-list__meta {

@@ -47,14 +47,19 @@ Deno.serve(async (req) => {
   let requestDate = ''
   let weekStart = ''
   let itemId = ''
+  let requestId = ''
   try {
     const body = await req.json()
     board = typeof body?.board === 'string' ? body.board : ''
     kind =
-      body?.kind === 'coupon-use' || body?.kind === 'flash-register' || body?.kind === 'habit-star'
+      body?.kind === 'coupon-use' ||
+      body?.kind === 'flash-register' ||
+      body?.kind === 'habit-star' ||
+      body?.kind === 'challenge-star'
         ? body.kind
         : 'star-edit'
     voucherId = typeof body?.voucherId === 'string' ? body.voucherId : ''
+    requestId = typeof body?.requestId === 'string' ? body.requestId : ''
     requestKind = body?.requestKind === 'weekly' ? 'weekly' : 'daily'
     requestDate = typeof body?.requestDate === 'string' ? body.requestDate : ''
     weekStart = typeof body?.weekStart === 'string' ? body.weekStart : ''
@@ -132,6 +137,24 @@ Deno.serve(async (req) => {
     targetUserId = roles.verifierId
     title = '별 부여 요청'
     message = `${who} ${habitLabel} 습관을 완료했습니다. 별을 부여해보세요!`
+  } else if (kind === 'challenge-star') {
+    if (!requestId) return json({ error: '요청을 찾지 못했습니다.' }, 400)
+    const { data: challengeRequest, error: challengeRequestError } = await supabase
+      .from('challenge_star_requests')
+      .select('board, challenge_name, status')
+      .eq('id', requestId)
+      .maybeSingle()
+    if (challengeRequestError) return json({ error: challengeRequestError.message }, 500)
+    if (
+      !challengeRequest ||
+      challengeRequest.board !== board ||
+      challengeRequest.status !== 'pending'
+    ) {
+      return json({ sent: 0, skipped: true })
+    }
+    targetUserId = roles.verifierId
+    title = '챌린지 별 부여 요청'
+    message = `${roles.challengerName}님이 ${challengeRequest.challenge_name} 항목을 완료했습니다. 별을 부여해주세요!`
   } else {
     const { data: points, error: pointsError } = await supabase
       .from('board_points')

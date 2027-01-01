@@ -149,6 +149,13 @@ export async function notifyFlashChallengeRegistered(board) {
   })
 }
 
+export async function notifyChallengeStarRequest(board, requestId) {
+  if (!supabase) return
+  await supabase.functions.invoke('send-star-edit-push', {
+    body: { board, kind: 'challenge-star', requestId },
+  })
+}
+
 export async function notifyHabitStarRequest(board, request) {
   if (!supabase) return
   await supabase.functions.invoke('send-star-edit-push', {

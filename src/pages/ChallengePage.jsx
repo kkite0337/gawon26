@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { BOARD_ROLES, CHALLENGES, REWARDS } from '../data/catalog'
-import { notifyCouponUseRequest, notifyFlashChallengeRegistered, notifyStarEditRequest } from '../lib/push'
+import {
+  notifyChallengeStarRequest,
+  notifyCouponUseRequest,
+  notifyFlashChallengeRegistered,
+  notifyStarEditRequest,
+} from '../lib/push'
 import { supabase } from '../lib/supabase'
 
 function cloneChallenges(list) {
@@ -100,6 +105,7 @@ export default function ChallengePage({ boardKey, userId }) {
   const [busy, setBusy] = useState(false)
   const [dialog, setDialog] = useState(null)
   const [habitRequests, setHabitRequests] = useState([])
+  const [challengeRequests, setChallengeRequests] = useState([])
   const editingRef = useRef(false)
   const editingFlashRef = useRef(false)
   const editingRewardsRef = useRef(false)
@@ -468,6 +474,52 @@ export default function ChallengePage({ boardKey, userId }) {
     }
   }, [boardKey, isVerifier])
 
+  useEffect(() => {
+    if (!supabase) {
+      setChallengeRequests([])
+      return undefined
+    }
+
+    let active = true
+
+    async function loadChallengeRequests() {
+      const { data, error: requestError } = await supabase
+        .from('challenge_star_requests')
+        .select('id, board, challenge_id, challenge_name, points, status')
+        .eq('board', boardKey)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: true })
+      if (!active) return
+      if (requestError) {
+        setChallengeRequests([])
+        return
+      }
+      setChallengeRequests(data ?? [])
+    }
+
+    void loadChallengeRequests()
+    const channel = supabase
+      .channel(`challenge-star-${boardKey}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'challenge_star_requests',
+          filter: `board=eq.${boardKey}`,
+        },
+        () => {
+          void loadChallengeRequests()
+        },
+      )
+      .subscribe()
+
+    return () => {
+      active = false
+      void supabase.removeChannel(channel)
+    }
+  }, [boardKey])
+
   async function completeChallenge(challenge) {
     if (!supabase || busy || editing) return
     setBusy(true)
@@ -481,9 +533,92 @@ export default function ChallengePage({ boardKey, userId }) {
       })
       if (pointsError) throw pointsError
 
+      const pending = challengeRequests.find((item) => item.challenge_id === challenge.id)
+      if (pending) {
+        const { error: requestError } = await supabase
+          .from('challenge_star_requests')
+          .update({
+            status: 'granted',
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', pending.id)
+          .eq('status', 'pending')
+        if (requestError) throw requestError
+        setChallengeRequests((prev) => prev.filter((item) => item.id !== pending.id))
+      }
+
       setPoints(nextPoints)
     } catch (err) {
       setError(err.message || '체크에 실패했습니다.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function requestChallengeStar(challenge) {
+    if (!supabase || busy || !isChallenger) return
+    if (challengeRequests.some((item) => item.challenge_id === challenge.id)) return
+    setBusy(true)
+    setError('')
+    try {
+      const { data, error: requestError } = await supabase
+        .from('challenge_star_requests')
+        .insert({
+          board: boardKey,
+          challenge_id: challenge.id,
+          challenge_name: challenge.name,
+          points: challenge.points,
+          status: 'pending',
+          requested_by: userId,
+        })
+        .select('id, board, challenge_id, challenge_name, points, status')
+        .single()
+      if (requestError) throw requestError
+      setChallengeRequests((prev) => [...prev, data])
+      void notifyChallengeStarRequest(boardKey, data.id).catch(() => {})
+    } catch (err) {
+      setError(err.message || '별 부여 요청에 실패했습니다.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function resolveChallengeRequest(request, approve) {
+    if (!supabase || busy || !isVerifier) return
+    setBusy(true)
+    setError('')
+    try {
+      const { data, error: requestError } = await supabase
+        .from('challenge_star_requests')
+        .update({
+          status: approve ? 'granted' : 'rejected',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', request.id)
+        .eq('status', 'pending')
+        .select('id')
+      if (requestError) throw requestError
+
+      if (approve && data?.length) {
+        const { data: pointsRow, error: pointsReadError } = await supabase
+          .from('board_points')
+          .select('points')
+          .eq('board', boardKey)
+          .maybeSingle()
+        if (pointsReadError) throw pointsReadError
+        const nextPoints = (pointsRow?.points ?? 0) + (request.points || 1)
+        const { error: pointsError } = await supabase.from('board_points').upsert({
+          board: boardKey,
+          points: nextPoints,
+          updated_at: new Date().toISOString(),
+        })
+        if (pointsError) throw pointsError
+        setPoints(nextPoints)
+      }
+
+      setChallengeRequests((prev) => prev.filter((item) => item.id !== request.id))
+    } catch (err) {
+      setError(err.message || '별 부여 요청 처리에 실패했습니다.')
     } finally {
       setBusy(false)
     }
@@ -1130,6 +1265,42 @@ export default function ChallengePage({ boardKey, userId }) {
         </div>
       ) : null}
 
+      {isVerifier && challengeRequests.length > 0 ? (
+        <div className="panel-card use-requests">
+          <div className="panel-card__head">
+            <h3 className="section-title">챌린지 별 부여 요청</h3>
+          </div>
+          <ul className="item-list">
+            {challengeRequests.map((request) => (
+              <li key={request.id} className="item-list__row item-list__row--request">
+                <div>
+                  {roles.challengerName}님이 <strong>{request.challenge_name}</strong> 항목을
+                  완료했습니다
+                </div>
+                <div className="item-list__actions">
+                  <button
+                    type="button"
+                    className="chip-btn chip-btn--primary"
+                    disabled={busy}
+                    onClick={() => void resolveChallengeRequest(request, true)}
+                  >
+                    확인
+                  </button>
+                  <button
+                    type="button"
+                    className="chip-btn"
+                    disabled={busy}
+                    onClick={() => void resolveChallengeRequest(request, false)}
+                  >
+                    거절
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {isVerifier && pendingVouchers.length > 0 ? (
         <div className="panel-card use-requests">
           <div className="panel-card__head">
@@ -1373,11 +1544,28 @@ export default function ChallengePage({ boardKey, userId }) {
                       체크
                     </button>
                   ) : (
-                    <span
-                      className="item-list__stars item-list__stars--end"
-                      aria-label={`${challenge.points}점`}
-                    >
-                      {'★'.repeat(challenge.points)}
+                    <span className="item-list__end">
+                      <span
+                        className="item-list__stars item-list__stars--end"
+                        aria-label={`${challenge.points}점`}
+                      >
+                        {'★'.repeat(challenge.points)}
+                      </span>
+                      {isChallenger ? (
+                        <button
+                          type="button"
+                          className="chip-btn chip-btn--primary"
+                          disabled={
+                            busy ||
+                            challengeRequests.some((item) => item.challenge_id === challenge.id)
+                          }
+                          onClick={() => void requestChallengeStar(challenge)}
+                        >
+                          {challengeRequests.some((item) => item.challenge_id === challenge.id)
+                            ? '대기'
+                            : '요청'}
+                        </button>
+                      ) : null}
                     </span>
                   )}
                 </li>
