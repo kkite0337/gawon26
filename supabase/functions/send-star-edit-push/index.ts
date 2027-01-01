@@ -28,6 +28,52 @@ function json(body, status = 200) {
   })
 }
 
+function parseHm(value: string) {
+  const match = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value)
+  if (!match) return null
+  return Number(match[1]) * 60 + Number(match[2])
+}
+
+function seoulClock(now = new Date()) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'Asia/Seoul',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now)
+  const weekday = parts.find((part) => part.type === 'weekday')?.value
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value)
+  const minute = Number(parts.find((part) => part.type === 'minute')?.value)
+  const days: Record<string, number> = {
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+    Sun: 7,
+  }
+  return { day: days[weekday ?? ''] ?? 0, minutes: hour * 60 + minute }
+}
+
+function isPushDndActive(
+  row: { days?: number[] | null; start_time?: string | null; end_time?: string | null } | null,
+) {
+  const selected = (row?.days ?? []).map(Number).filter((day) => day >= 1 && day <= 7)
+  if (!selected.length) return false
+  const start = parseHm(row?.start_time ?? '')
+  const end = parseHm(row?.end_time ?? '')
+  if (start == null || end == null) return false
+  const { day, minutes } = seoulClock()
+  if (!day) return false
+  const days = new Set(selected)
+  if (start === end) return days.has(day)
+  if (start < end) return days.has(day) && minutes >= start && minutes < end
+  const previous = day === 1 ? 7 : day - 1
+  return (days.has(day) && minutes >= start) || (days.has(previous) && minutes < end)
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
   if (req.method !== 'POST') return json({ error: 'POST만 사용할 수 있습니다.' }, 405)
@@ -163,6 +209,15 @@ Deno.serve(async (req) => {
       .maybeSingle()
     if (pointsError) return json({ error: pointsError.message }, 500)
     if (points?.edit_access !== 'pending') return json({ sent: 0, skipped: true })
+  }
+
+  const { data: dnd, error: dndError } = await supabase
+    .from('push_dnd')
+    .select('days, start_time, end_time')
+    .eq('user_id', targetUserId)
+    .maybeSingle()
+  if (!dndError && isPushDndActive(dnd)) {
+    return json({ sent: 0, skipped: true })
   }
 
   const staleBefore = new Date(Date.now() - 45000).toISOString()

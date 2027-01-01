@@ -1600,6 +1600,53 @@ input {
   overscroll-behavior: contain;
 }
 
+.dialog--dnd {
+  width: min(24rem, 100%);
+}
+
+.dnd-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 1rem;
+}
+
+.dnd-days__item {
+  min-width: 2.2rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--leaf);
+  padding: 0.38rem 0.55rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dnd-days__item.is-selected {
+  border-color: var(--leaf);
+  background: var(--leaf);
+  color: var(--ivory);
+}
+
+.dnd-time {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.dnd-time input {
+  width: 5.2rem;
+  border: 1px solid var(--line);
+  background: transparent;
+  padding: 0.5rem 0.55rem;
+  text-align: center;
+  outline: none;
+}
+
+.dnd-time input:focus {
+  border-color: var(--leaf);
+}
+
 .event-form {
   display: grid;
   gap: 0.95rem;
