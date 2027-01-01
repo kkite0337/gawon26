@@ -9,17 +9,20 @@ import StarEditAlert from './components/StarEditAlert'
 import PushNotice from './components/PushNotice'
 import DndNotice from './components/DndNotice'
 
-const TABS = [
-  { id: 'g-challenge', label: 'G챌린지' },
-  { id: 'g-habit', label: 'G습관' },
-  { id: 'w-challenge', label: 'W챌린지' },
-  { id: 'w-habit', label: 'W습관' },
-  { id: 'personal', label: '일정 캘린더' },
+const PEOPLE = [
+  { id: 'g', label: '가연' },
+  { id: 'w', label: '원규' },
+]
+
+const SUBTABS = [
+  { id: 'challenge', label: '챌린지' },
+  { id: 'habit', label: '습관' },
 ]
 
 export default function App() {
   const [session, setSession] = useState(() => getSession())
-  const [tab, setTab] = useState('g-challenge')
+  const [person, setPerson] = useState('g')
+  const [section, setSection] = useState('challenge')
   const [id, setId] = useState('')
   const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState('')
@@ -69,7 +72,8 @@ export default function App() {
     try {
       const next = signInWithId(id, password)
       setSession(next)
-      setTab('g-challenge')
+      setPerson('g')
+      setSection('challenge')
     } catch (error) {
       setAuthError(error.message || '로그인에 실패했습니다.')
     } finally {
@@ -81,7 +85,8 @@ export default function App() {
     signOut()
     setSession(null)
     setAuthError('')
-    setTab('g-challenge')
+    setPerson('g')
+    setSection('challenge')
   }
 
   if (session) {
@@ -107,33 +112,60 @@ export default function App() {
         </header>
 
         <nav className="tabnav" aria-label="페이지">
-          {TABS.map((item) => (
+          {PEOPLE.map((item) => (
             <button
               key={item.id}
               type="button"
               className={
-                tab === item.id ? 'tabnav__item tabnav__item--active' : 'tabnav__item'
+                person === item.id ? 'tabnav__item tabnav__item--active' : 'tabnav__item'
               }
-              onClick={() => setTab(item.id)}
+              onClick={() => {
+                if (person !== item.id) setSection('challenge')
+                setPerson(item.id)
+              }}
             >
               {item.label}
             </button>
           ))}
+          <button
+            type="button"
+            className={
+              person === 'personal' ? 'tabnav__item tabnav__item--active' : 'tabnav__item'
+            }
+            onClick={() => setPerson('personal')}
+          >
+            일정 캘린더
+          </button>
         </nav>
 
-        {tab === 'g-challenge' ? (
-          <ChallengePage boardKey="g" userId={session.id} />
+        {person === 'g' || person === 'w' ? (
+          <nav className="tabnav tabnav--sub" aria-label="소메뉴">
+            {SUBTABS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={
+                  section === item.id
+                    ? 'tabnav__item tabnav__item--sub tabnav__item--active'
+                    : 'tabnav__item tabnav__item--sub'
+                }
+                onClick={() => setSection(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
         ) : null}
 
-        {tab === 'w-challenge' ? (
-          <ChallengePage boardKey="w" userId={session.id} />
+        {(person === 'g' || person === 'w') && section === 'challenge' ? (
+          <ChallengePage boardKey={person} userId={session.id} />
         ) : null}
 
-        {tab === 'g-habit' ? <HabitPage boardKey="g" userId={session.id} /> : null}
+        {(person === 'g' || person === 'w') && section === 'habit' ? (
+          <HabitPage boardKey={person} userId={session.id} />
+        ) : null}
 
-        {tab === 'w-habit' ? <HabitPage boardKey="w" userId={session.id} /> : null}
-
-        {tab === 'personal' ? <PersonalPage userId={session.id} /> : null}
+        {person === 'personal' ? <PersonalPage userId={session.id} /> : null}
       </main>
     )
   }

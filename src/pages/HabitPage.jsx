@@ -822,7 +822,8 @@ export default function HabitPage({ boardKey, userId }) {
   return (
     <section className="workspace__panel habit">
       <p className="habit__date">{today.label}</p>
-      <div className="habit__top">
+      <div className="habit__columns">
+      <div className="habit__col">
       <div className="habit-note">
         <h2 className="habit-note__title">오늘의 한마디</h2>
         <textarea
@@ -1077,6 +1078,7 @@ export default function HabitPage({ boardKey, userId }) {
             ))}
           </div>
         )}
+      </div>
       </div>
 
       {error ? <p className="form-error">{error}</p> : null}
