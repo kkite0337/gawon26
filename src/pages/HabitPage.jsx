@@ -72,6 +72,10 @@ function clampCount(value, max) {
   return Math.min(max, Math.max(1, next))
 }
 
+function digitsOnly(value) {
+  return String(value ?? '').replace(/\D/g, '')
+}
+
 function promptStorageKey(kind, board, stamp, itemId = '') {
   return `gawon26.habit-prompt.${kind}.${board}.${stamp}.${itemId}`
 }
@@ -921,12 +925,16 @@ export default function HabitPage({ boardKey, userId }) {
                     <span>횟수</span>
                     <input
                       className="edit-input edit-input--num"
-                      type="number"
-                      min="1"
-                      max="7"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      enterKeyHint="done"
                       value={item.times}
                       onChange={(event) =>
-                        updateWeeklyItem(item.id, { times: clampCount(event.target.value, 7) })
+                        updateWeeklyItem(item.id, { times: digitsOnly(event.target.value) })
+                      }
+                      onBlur={() =>
+                        updateWeeklyItem(item.id, { times: clampCount(item.times, 7) })
                       }
                       aria-label="횟수"
                     />
@@ -935,12 +943,16 @@ export default function HabitPage({ boardKey, userId }) {
                     <span>★</span>
                     <input
                       className="edit-input edit-input--num"
-                      type="number"
-                      min="1"
-                      max="10"
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      enterKeyHint="done"
                       value={item.stars}
                       onChange={(event) =>
-                        updateWeeklyItem(item.id, { stars: clampCount(event.target.value, 10) })
+                        updateWeeklyItem(item.id, { stars: digitsOnly(event.target.value) })
+                      }
+                      onBlur={() =>
+                        updateWeeklyItem(item.id, { stars: clampCount(item.stars, 10) })
                       }
                       aria-label="별 개수"
                     />

@@ -637,6 +637,12 @@ input {
   white-space: nowrap;
 }
 
+.habit-edit .edit-input--num {
+  width: 2.2rem;
+  min-height: 2rem;
+  font-size: 1rem;
+}
+
 .habit-week {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(7, 2.05rem);
