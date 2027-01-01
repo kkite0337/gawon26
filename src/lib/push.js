@@ -40,6 +40,22 @@ export async function registerPushWorker() {
   return navigator.serviceWorker.register('/sw.js')
 }
 
+async function closeShownNotifications() {
+  if (!('serviceWorker' in navigator)) return
+  const registration = await navigator.serviceWorker.ready
+  const notifications = await registration.getNotifications()
+  notifications.forEach((notification) => notification.close())
+}
+
+export async function clearPushNotifications() {
+  if (!('serviceWorker' in navigator) || document.visibilityState !== 'visible') return
+  await registerPushWorker()
+  await closeShownNotifications()
+  window.setTimeout(() => {
+    if (document.visibilityState === 'visible') void closeShownNotifications()
+  }, 31000)
+}
+
 async function saveSubscription(userId, subscription) {
   if (!supabase) throw new Error('저장소에 연결되지 않았습니다.')
   const json = subscription.toJSON()

@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
   webpush.setVapidDetails('https://gawon26.kr', publicKey, privateKey)
 
   const payload = JSON.stringify({
-    title: 'gawon',
+    title: '보유 별 수정',
     body: `${target.verifierName}님이 보유 별을 수정하려고 합니다.`,
     url: '/',
   })

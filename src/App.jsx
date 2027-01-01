@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { getSession, signInWithId, signOut } from './lib/auth'
+import { clearPushNotifications } from './lib/push'
 import { supabaseConfigured } from './lib/supabase'
 import AgendaPage from './pages/AgendaPage'
 import BoardPage from './pages/BoardPage'
@@ -29,6 +30,19 @@ export default function App() {
   const [authError, setAuthError] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
   const [syncState, setSyncState] = useState('idle')
+
+  useEffect(() => {
+    const clear = () => {
+      void clearPushNotifications().catch(() => {})
+    }
+    clear()
+    document.addEventListener('visibilitychange', clear)
+    window.addEventListener('pageshow', clear)
+    return () => {
+      document.removeEventListener('visibilitychange', clear)
+      window.removeEventListener('pageshow', clear)
+    }
+  }, [])
 
   function handleSubmit(event) {
     event.preventDefault()

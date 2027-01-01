@@ -8,7 +8,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('push', (event) => {
   let payload = {
-    title: 'gawon',
+    title: '보유 별 수정',
     body: '새 알림이 있습니다.',
     url: '/',
   }
@@ -31,15 +31,17 @@ self.addEventListener('push', (event) => {
 })
 
 self.addEventListener('notificationclick', (event) => {
-  event.notification.close()
   const target = event.notification.data?.url || '/'
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
-      for (const client of windows) {
-        if ('focus' in client) return client.focus()
-      }
-      if (self.clients.openWindow) return self.clients.openWindow(target)
-      return undefined
+    self.registration.getNotifications().then((notifications) => {
+      notifications.forEach((notification) => notification.close())
+      return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+        for (const client of windows) {
+          if ('focus' in client) return client.focus()
+        }
+        if (self.clients.openWindow) return self.clients.openWindow(target)
+        return undefined
+      })
     }),
   )
 })
