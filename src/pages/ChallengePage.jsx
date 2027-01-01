@@ -1228,7 +1228,7 @@ export default function ChallengePage({ boardKey, userId }) {
       {isVerifier && habitRequests.length > 0 ? (
         <div className="panel-card use-requests">
           <div className="panel-card__head">
-            <h3 className="section-title">별 부여 요청</h3>
+            <h3 className="section-title">습관 별 부여 요청</h3>
           </div>
           <ul className="item-list">
             {habitRequests.map((request) => (
@@ -1237,9 +1237,13 @@ export default function ChallengePage({ boardKey, userId }) {
                 className="item-list__row item-list__row--request"
               >
                 <div>
-                  {request.kind === 'weekly'
-                    ? `${roles.challengerName === '가연' ? '가연이가' : '원규가'} 일주일${request.name ? ` - ${request.name}` : ''} 습관을 완료했습니다. 별 ${request.stars}개를 부여하시겠습니까?`
-                    : `${roles.challengerName === '가연' ? '가연이가' : '원규가'} 오늘의 루틴을 완료했습니다. 별을 부여하시겠습니까?`}
+                  {roles.challengerName}님이{' '}
+                  <strong>
+                    {request.kind === 'weekly'
+                      ? `일주일${request.name ? ` - ${request.name}` : ''}`
+                      : '매일'}
+                  </strong>{' '}
+                  습관을 완료했습니다 (별 {request.stars}개)
                 </div>
                 <div className="item-list__actions">
                   <button
