@@ -96,6 +96,27 @@ function markPrompted(key) {
   }
 }
 
+function readPromptedHabitIds(key) {
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw == null || raw === '') return null
+    if (raw === '1') return 'legacy'
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return null
+    return parsed.filter((id) => typeof id === 'string')
+  } catch {
+    return null
+  }
+}
+
+function writePromptedHabitIds(key, ids) {
+  try {
+    localStorage.setItem(key, JSON.stringify(ids))
+  } catch {
+    // Ignore storage failures and keep the in-memory guard.
+  }
+}
+
 export default function HabitPage({ boardKey, userId }) {
   const roles = BOARD_ROLES[boardKey]
   const canEdit = userId === roles.verifierId
@@ -663,18 +684,36 @@ export default function HabitPage({ boardKey, userId }) {
 
   useEffect(() => {
     if (!checklistReady || !requestReady || !canCheck) return
-    if (requestStatus === 'pending' || requestStatus === 'granted') {
+    const promptKey = promptStorageKey('daily', boardKey, today.iso)
+    const currentIds = savedItems.map((item) => item.id)
+    let promptedIds = readPromptedHabitIds(promptKey)
+
+    if (!allDone) {
       setStarPrompt(false)
-      wasCompleteRef.current = allDone
+      wasCompleteRef.current = false
       return
     }
-    const promptKey = promptStorageKey('daily', boardKey, today.iso)
-    if (allDone && !wasCompleteRef.current && !wasPrompted(promptKey)) {
-      markPrompted(promptKey)
-      setStarPrompt(true)
+
+    if (promptedIds === 'legacy') {
+      writePromptedHabitIds(promptKey, currentIds)
+      promptedIds = currentIds
     }
-    wasCompleteRef.current = allDone
-  }, [allDone, boardKey, canCheck, checklistReady, requestReady, requestStatus, today.iso])
+
+    const becameComplete = !wasCompleteRef.current
+    wasCompleteRef.current = true
+    if (!becameComplete) return
+
+    if (!promptedIds && (requestStatus === 'pending' || requestStatus === 'granted')) {
+      writePromptedHabitIds(promptKey, currentIds)
+      return
+    }
+
+    const addedSincePrompt = !promptedIds || currentIds.some((id) => !promptedIds.includes(id))
+    if (!addedSincePrompt) return
+
+    writePromptedHabitIds(promptKey, currentIds)
+    setStarPrompt(true)
+  }, [allDone, boardKey, canCheck, checklistReady, requestReady, requestStatus, savedItems, today.iso])
 
   useEffect(() => {
     if (!checklistReady || !canCheck || weeklyPrompt) return
