@@ -1243,7 +1243,7 @@ export default function ChallengePage({ boardKey, userId }) {
                       ? `일주일${request.name ? ` - ${request.name}` : ''}`
                       : '매일'}
                   </strong>{' '}
-                  습관을 완료했습니다 (별 {request.stars}개)
+                  습관을 완료했습니다
                 </div>
                 <div className="item-list__actions">
                   <button
