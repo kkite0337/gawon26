@@ -72,14 +72,25 @@ export default function HabitPage({ boardKey, userId }) {
   const [content, setContent] = useState('')
   const [error, setError] = useState('')
   const [items, setItems] = useState([])
+  const [savedItems, setSavedItems] = useState([])
   const [checks, setChecks] = useState(() => new Set())
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [dialog, setDialog] = useState(null)
+  const [requestStatus, setRequestStatus] = useState(null)
+  const [starPrompt, setStarPrompt] = useState(false)
+  const [checklistReady, setChecklistReady] = useState(false)
+  const [requestReady, setRequestReady] = useState(false)
   const boxRef = useRef(null)
   const saveTimer = useRef(null)
   const contentRef = useRef('')
   const editingRef = useRef(false)
+  const wasCompleteRef = useRef(false)
+
+  const targetCount = savedItems.length
+  const achievedCount = savedItems.filter((item) => checks.has(checkKey(item.id, today.iso))).length
+  const allDone = targetCount > 0 && achievedCount === targetCount
+  const rateLabel = `${String(achievedCount).padStart(2, '0')}/${String(targetCount).padStart(2, '0')}`
 
   useEffect(() => {
     contentRef.current = content
@@ -140,19 +151,35 @@ export default function HabitPage({ boardKey, userId }) {
         setError(itemRes.error?.message || checkRes.error?.message || '습관 목록을 불러오지 못했습니다.')
         return
       }
-      if (!editingRef.current) {
-        setItems(
-          (itemRes.data ?? []).map((item) => ({
-            id: item.id,
-            name: item.name,
-          })),
-        )
-      }
+      const nextItems = (itemRes.data ?? []).map((item) => ({
+        id: item.id,
+        name: item.name,
+      }))
+      setSavedItems(nextItems)
+      if (!editingRef.current) setItems(nextItems)
       setChecks(new Set((checkRes.data ?? []).map((row) => checkKey(row.item_id, row.check_date))))
+      setChecklistReady(true)
+    }
+
+    async function loadRequest() {
+      const { data, error: requestError } = await supabase
+        .from('habit_star_requests')
+        .select('status')
+        .eq('board', boardKey)
+        .eq('request_date', today.iso)
+        .maybeSingle()
+      if (!active) return
+      if (requestError) {
+        setError(requestError.message)
+        return
+      }
+      setRequestStatus(data?.status ?? null)
+      setRequestReady(true)
     }
 
     void loadNote()
     void loadChecklist()
+    void loadRequest()
 
     const channel = supabase
       .channel(`habit-${boardKey}-${today.iso}`)
@@ -191,6 +218,18 @@ export default function HabitPage({ boardKey, userId }) {
         },
         () => {
           void loadChecklist()
+        },
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'habit_star_requests',
+          filter: `board=eq.${boardKey}`,
+        },
+        () => {
+          void loadRequest()
         },
       )
       .subscribe()
@@ -309,7 +348,9 @@ export default function HabitPage({ boardKey, userId }) {
         if (clearItemsError) throw clearItemsError
       }
 
-      setItems(cleaned.map((item) => ({ id: item.id, name: item.name })))
+      const nextItems = cleaned.map((item) => ({ id: item.id, name: item.name }))
+      setItems(nextItems)
+      setSavedItems(nextItems)
       setChecks((prev) => {
         const next = new Set()
         prev.forEach((key) => {
@@ -361,6 +402,39 @@ export default function HabitPage({ boardKey, userId }) {
     }
   }
 
+  useEffect(() => {
+    if (!checklistReady || !requestReady || !canWrite) return
+    if (requestStatus === 'pending' || requestStatus === 'granted') {
+      setStarPrompt(false)
+      wasCompleteRef.current = allDone
+      return
+    }
+    if (allDone && !wasCompleteRef.current) setStarPrompt(true)
+    wasCompleteRef.current = allDone
+  }, [allDone, canWrite, checklistReady, requestReady, requestStatus])
+
+  async function requestStar() {
+    if (!supabase || !canWrite || busy || !allDone) return
+    setBusy(true)
+    setError('')
+    try {
+      const { error: requestError } = await supabase.from('habit_star_requests').upsert({
+        board: boardKey,
+        request_date: today.iso,
+        status: 'pending',
+        requested_by: userId,
+        updated_at: new Date().toISOString(),
+      })
+      if (requestError) throw requestError
+      setRequestStatus('pending')
+      setStarPrompt(false)
+    } catch (err) {
+      setError(err.message || '별 요청에 실패했습니다.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <section className="workspace__panel habit">
       <p className="habit__date">{today.label}</p>
@@ -380,6 +454,24 @@ export default function HabitPage({ boardKey, userId }) {
         <span className="habit-note__count">
           {content.length}/{MAX_LENGTH}
         </span>
+      </div>
+
+      <div className="panel-card habit-rate">
+        <h3 className="section-title">오늘의 달성률</h3>
+        <p className="habit-rate__value" aria-label={`달성 ${achievedCount}, 목표 ${targetCount}`}>
+          {rateLabel}
+        </p>
+        {allDone && canWrite && requestStatus !== 'pending' && requestStatus !== 'granted' ? (
+          <button type="button" className="habit-rate__ask" onClick={() => setStarPrompt(true)}>
+            오늘의 습관을 모두 완료했습니다. 별을 요청하시겠습니까?
+          </button>
+        ) : null}
+        {requestStatus === 'pending' ? (
+          <p className="habit-rate__note">별 요청을 보냈습니다.</p>
+        ) : null}
+        {requestStatus === 'granted' ? (
+          <p className="habit-rate__note">별을 받았습니다.</p>
+        ) : null}
       </div>
 
       <div className="panel-card habit-check">
@@ -494,6 +586,16 @@ export default function HabitPage({ boardKey, userId }) {
         cancelLabel="취소"
         onCancel={() => setDialog(null)}
         onConfirm={removeItem}
+      />
+
+      <ConfirmDialog
+        open={starPrompt}
+        title="오늘의 습관"
+        message="오늘의 습관을 모두 완료했습니다. 별을 요청하시겠습니까?"
+        confirmLabel="확인"
+        cancelLabel="취소"
+        onCancel={() => setStarPrompt(false)}
+        onConfirm={() => void requestStar()}
       />
     </section>
   )

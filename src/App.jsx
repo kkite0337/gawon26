@@ -8,6 +8,7 @@ import PersonalPage from './pages/PersonalPage'
 import ChallengePage from './pages/ChallengePage'
 import HabitPage from './pages/HabitPage'
 import StarEditAlert from './components/StarEditAlert'
+import HabitStarAlert from './components/HabitStarAlert'
 
 const TABS = [
   { id: 'g-challenge', label: 'G챌린지' },
@@ -58,6 +59,7 @@ export default function App() {
         className="workspace workspace--wide"
       >
         <StarEditAlert userId={session.id} />
+        <HabitStarAlert userId={session.id} />
         <div className="login__backdrop" aria-hidden="true" />
         <div className="login__grain" aria-hidden="true" />
 

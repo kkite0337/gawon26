@@ -575,8 +575,38 @@ input {
   color: var(--ink-muted);
 }
 
+.habit-rate .section-title,
 .habit-check .section-title {
   margin: 0;
+}
+
+.habit-rate__value {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--leaf);
+}
+
+.habit-rate__ask,
+.habit-rate__note {
+  display: block;
+  width: 100%;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  font: inherit;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.habit-rate__ask {
+  cursor: pointer;
+  color: var(--leaf);
 }
 
 .habit-edit {
