@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
     message = '돌발 챌린지가 등록됐어요. 확인해보세요!'
   } else if (kind === 'habit-star') {
     const who = roles.challengerName === '가연' ? '가연이가' : '원규가'
-    let habitLabel = '매일'
+    let habitLabel = '매일 - 오늘의'
     if (requestKind === 'weekly') {
       if (!weekStart || !itemId) return json({ error: '습관을 찾지 못했습니다.' }, 400)
       const { data: weeklyRequest, error: weeklyError } = await supabase

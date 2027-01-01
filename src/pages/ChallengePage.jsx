@@ -1241,7 +1241,7 @@ export default function ChallengePage({ boardKey, userId }) {
                   <strong>
                     {request.kind === 'weekly'
                       ? `일주일${request.name ? ` - ${request.name}` : ''}`
-                      : '매일'}
+                      : '매일 - 오늘의'}
                   </strong>{' '}
                   습관을 완료했습니다
                 </div>
