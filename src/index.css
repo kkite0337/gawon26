@@ -225,22 +225,6 @@ input {
   gap: 0.85rem;
 }
 
-.sync-pill {
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--leaf);
-}
-
-.sync-pill--saving {
-  color: var(--leaf-mid);
-}
-
-.sync-pill--error {
-  color: #8a3a2a;
-}
-
 .text-btn {
   border: 0;
   background: none;
@@ -309,69 +293,6 @@ input {
   font-weight: 700;
   color: var(--leaf);
   letter-spacing: -0.02em;
-}
-
-.note-shell {
-  position: relative;
-}
-
-.note-colors,
-.note {
-  width: 100%;
-  min-height: min(55svh, 28rem);
-  border: 1px solid var(--line);
-  border-radius: 0;
-  padding: 1rem 1.1rem;
-  line-height: 1.6;
-  font-family: var(--font-body);
-  font-size: 1rem;
-  font-weight: 400;
-  letter-spacing: normal;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  tab-size: 4;
-}
-
-.note-colors {
-  background: rgba(255, 252, 246, 0.72);
-  color: var(--ink);
-}
-
-.note {
-  background: rgba(255, 252, 246, 0.72);
-  resize: vertical;
-  outline: none;
-}
-
-.note--colored {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-  min-height: 0;
-  margin: 0;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  caret-color: var(--ink);
-  background: transparent;
-  resize: none;
-  overflow: hidden;
-}
-
-.note--colored::selection {
-  background: rgba(35, 79, 62, 0.18);
-}
-
-.note-run--kkite {
-  color: #217a45;
-}
-
-.note-run--cjftn88 {
-  color: #8a5a32;
-}
-
-.note:focus {
-  border-color: var(--leaf);
 }
 
 .workspace__hint {
@@ -537,6 +458,11 @@ input {
 }
 
 .habit {
+  display: grid;
+  gap: 1rem;
+}
+
+.habit__top {
   display: grid;
   gap: 1rem;
 }
@@ -765,9 +691,24 @@ input {
 }
 
 @media (min-width: 801px) {
-  .workspace--wide .habit,
-  .habit {
-    width: min(100%, 40rem);
+  .habit__top {
+    grid-template-columns: minmax(0, 1.15fr) minmax(9rem, 0.5fr) minmax(18rem, 1.45fr);
+    align-items: stretch;
+  }
+
+  .habit-note,
+  .habit-rate,
+  .habit__top .habit-check {
+    min-width: 0;
+  }
+
+  .habit-note {
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .habit-note__box {
+    min-height: 100%;
+    height: 100%;
   }
 
   .habit-week {
@@ -793,28 +734,6 @@ input {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-}
-
-.agenda-page__actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.agenda-edit {
-  height: 2.75rem;
-  border: 1px solid var(--leaf);
-  border-radius: 0.85rem;
-  background: transparent;
-  color: var(--leaf);
-  font-weight: 700;
-  padding: 0 0.9rem;
-  cursor: pointer;
-}
-
-.agenda-edit--active {
-  background: var(--leaf);
-  color: var(--ivory);
 }
 
 .calendar-add {
@@ -849,11 +768,6 @@ input {
   display: grid;
   gap: 1.1rem;
   align-content: start;
-}
-
-.year-summary {
-  display: grid;
-  gap: 0.65rem;
 }
 
 .schedule-todo {
@@ -943,66 +857,6 @@ input {
   margin-top: 0.18rem;
 }
 
-.month-summary {
-  display: grid;
-  gap: 0.45rem;
-}
-
-.month-summary__item {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.65rem;
-  width: 100%;
-  margin: 0;
-  min-width: 0;
-  border: 0;
-  border-radius: 10px;
-  padding: 0.35rem 0.5rem;
-  background: transparent;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.month-summary__item:hover,
-.month-summary__item--current {
-  background: var(--leaf-soft);
-}
-
-.month-summary__label {
-  font-weight: 700;
-  color: var(--leaf);
-}
-
-.month-summary__counts {
-  display: flex;
-  align-items: baseline;
-  gap: 0.55rem;
-  font-weight: 700;
-}
-
-.month-summary__count--home {
-  color: #d4537e;
-}
-
-.month-summary__count--outing {
-  color: #7a45c4;
-}
-
-.month-summary__count--travel {
-  color: #3a93c9;
-}
-
-.month-summary__count--other {
-  color: #e08a28;
-}
-
-.month-summary__count--total {
-  margin-left: 0.2rem;
-  color: #111;
-}
-
 .calendar-tabs {
   display: flex;
   gap: 0.35rem;
@@ -1077,38 +931,10 @@ input {
   font-weight: 700;
 }
 
-.agenda__title--home {
-  color: #c44b73;
-}
-
-.agenda__title--outing {
-  color: #6a35b5;
-}
-
-.agenda__title--travel {
-  color: #2d7eae;
-}
-
-.agenda__title--other {
-  color: #c97816;
-}
-
 .agenda__meta,
 .agenda__empty {
   color: var(--ink-muted);
   font-size: 0.84rem;
-}
-
-.agenda__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.75rem 1rem;
-  align-items: start;
-  margin-top: 0.45rem;
-}
-
-.agenda__body--single {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .agenda__detail {
@@ -1116,79 +942,6 @@ input {
   color: var(--ink);
   font-size: 0.86rem;
   white-space: pre-wrap;
-}
-
-.detail-run--kkite {
-  color: #217a45;
-}
-
-.detail-run--cjftn88 {
-  color: #8a5a32;
-}
-
-.detail-shell {
-  position: relative;
-}
-
-.detail-colors,
-.event-form .detail-shell textarea {
-  width: 100%;
-  min-height: 5.5rem;
-  border: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  padding: 0.65rem 0.7rem;
-  font: inherit;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.detail-colors {
-  color: var(--ink);
-}
-
-.event-form .detail-shell textarea {
-  position: absolute;
-  inset: 0;
-  height: 100%;
-  min-height: 0;
-  margin: 0;
-  color: transparent;
-  -webkit-text-fill-color: transparent;
-  caret-color: var(--ink);
-  resize: none;
-  overflow: hidden;
-}
-
-.event-form .detail-shell textarea:focus {
-  border-color: var(--leaf);
-}
-
-.agenda__photo,
-.photo-field__preview {
-  width: 100%;
-  height: auto;
-  max-width: 100%;
-  object-fit: contain;
-  border-radius: 10px;
-  display: block;
-}
-
-.photo-field {
-  display: grid;
-  gap: 0.55rem;
-}
-
-.photo-field__actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.photo-field__input {
-  display: none;
 }
 
 .event-form .field > span {
@@ -1269,10 +1022,6 @@ input {
   cursor: pointer;
 }
 
-.month-cal__events {
-  display: none;
-}
-
 .personal-cal .month-cal__day {
   flex-direction: column;
   gap: 0.12rem;
@@ -1344,26 +1093,6 @@ input {
   min-width: 0;
 }
 
-.category-pick__item--home {
-  background: #f7b7cb;
-  color: #7a2344;
-}
-
-.category-pick__item--outing {
-  background: #d9c4f5;
-  color: #532a86;
-}
-
-.category-pick__item--travel {
-  background: #b9ddf5;
-  color: #1a5678;
-}
-
-.category-pick__item--other {
-  background: #f8c98a;
-  color: #7a4510;
-}
-
 .month-cal__day--empty {
   background: transparent;
 }
@@ -1390,26 +1119,6 @@ input {
 
 .month-cal__num--sat {
   color: #4d62c8;
-}
-
-.month-cal__num--home {
-  background: #e48aaa;
-  color: #fff;
-}
-
-.month-cal__num--outing {
-  background: #8d62d0;
-  color: #fff;
-}
-
-.month-cal__num--travel {
-  background: #6aafd4;
-  color: #fff;
-}
-
-.month-cal__num--other {
-  background: #e09a45;
-  color: #fff;
 }
 
 .month-cal__day--today .month-cal__num {
@@ -1689,11 +1398,6 @@ input {
   border-color: var(--leaf);
 }
 
-.event-form .field .category-pick__item--outing {
-  background: #d9c4f5;
-  color: #532a86;
-}
-
 .event-form .field .category-pick__item--personal {
   background: #cfe8d6;
   color: #217a45;
@@ -1772,126 +1476,6 @@ input {
   color: var(--ivory);
 }
 
-.agenda-form__actions {
-  flex-wrap: wrap;
-}
-
-.agenda-form__notice {
-  margin: 0;
-  color: var(--leaf-mid);
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-
-.draft-list {
-  display: grid;
-  gap: 0.3rem;
-  max-height: 12rem;
-  overflow-y: auto;
-}
-
-.draft-list__item {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  width: 100%;
-  border: 0;
-  border-radius: 10px;
-  padding: 0.45rem 0.55rem;
-  background: transparent;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.draft-list__item:hover,
-.draft-list__item--current {
-  background: var(--leaf-soft);
-}
-
-.draft-list__title {
-  min-width: 0;
-  font-weight: 700;
-  color: var(--leaf);
-}
-
-.draft-list__time {
-  flex-shrink: 0;
-  color: var(--ink-muted);
-  font-size: 0.78rem;
-}
-
-.topic-board {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.85rem;
-  align-items: start;
-}
-
-.topic-column {
-  display: grid;
-  gap: 0.75rem;
-  align-content: start;
-}
-
-.topic-card__meta {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-bottom: 0.45rem;
-}
-
-.topic-card__check {
-  width: 1.05rem;
-  height: 1.05rem;
-  margin: 0;
-  accent-color: var(--leaf);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.topic-card__author {
-  font-size: 0.84rem;
-  font-weight: 700;
-  color: var(--leaf);
-}
-
-.topic-card__date {
-  margin-left: auto;
-  color: var(--ink-muted);
-  font-size: 0.78rem;
-}
-
-.topic-card__remove {
-  width: 1.7rem;
-  height: 1.7rem;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #8a3a2a;
-  font-size: 1.25rem;
-  line-height: 1;
-  padding: 0 0 0.08rem;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.topic-card--checked {
-  opacity: 0.72;
-}
-
-.topic-card__title {
-  margin: 0;
-  font-size: 1.05rem;
-  color: var(--leaf);
-}
-
-.topic-card__detail {
-  margin: 0.35rem 0 0;
-  white-space: pre-wrap;
-}
-
 @media (max-width: 800px) {
   .workspace__bar {
     flex-wrap: wrap;
@@ -1903,9 +1487,7 @@ input {
   }
 
   .challenge__grid,
-  .calendar__grid,
-  .agenda__body,
-  .topic-board {
+  .calendar__grid {
     grid-template-columns: 1fr;
   }
 
@@ -1921,7 +1503,6 @@ input {
     order: 2;
   }
 
-  .year-summary,
   .schedule-todo {
     order: 3;
   }

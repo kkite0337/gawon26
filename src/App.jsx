@@ -2,9 +2,6 @@ import { useEffect, useState } from 'react'
 import { getSession, signInWithId, signOut } from './lib/auth'
 import { clearPushNotifications, setPushAppVisible } from './lib/push'
 import { supabaseConfigured } from './lib/supabase'
-import AgendaPage from './pages/AgendaPage'
-import BoardPage from './pages/BoardPage'
-import CalendarPage from './pages/CalendarPage'
 import PersonalPage from './pages/PersonalPage'
 import ChallengePage from './pages/ChallengePage'
 import HabitPage from './pages/HabitPage'
@@ -14,23 +11,19 @@ import DndNotice from './components/DndNotice'
 
 const TABS = [
   { id: 'g-challenge', label: 'G챌린지' },
-  { id: 'w-challenge', label: 'W챌린지' },
   { id: 'g-habit', label: 'G습관' },
+  { id: 'w-challenge', label: 'W챌린지' },
   { id: 'w-habit', label: 'W습관' },
-  { id: 'calendar', label: '기억 캘린더' },
   { id: 'personal', label: '일정 캘린더' },
-  { id: 'agenda', label: '안건' },
-  { id: 'tbd', label: '게시판' },
 ]
 
 export default function App() {
   const [session, setSession] = useState(() => getSession())
-  const [tab, setTab] = useState('tbd')
+  const [tab, setTab] = useState('g-challenge')
   const [id, setId] = useState('')
   const [password, setPassword] = useState('')
   const [authError, setAuthError] = useState('')
   const [authBusy, setAuthBusy] = useState(false)
-  const [syncState, setSyncState] = useState('idle')
 
   useEffect(() => {
     const clear = () => {
@@ -76,7 +69,7 @@ export default function App() {
     try {
       const next = signInWithId(id, password)
       setSession(next)
-      setTab('tbd')
+      setTab('g-challenge')
     } catch (error) {
       setAuthError(error.message || '로그인에 실패했습니다.')
     } finally {
@@ -88,8 +81,7 @@ export default function App() {
     signOut()
     setSession(null)
     setAuthError('')
-    setSyncState('idle')
-    setTab('tbd')
+    setTab('g-challenge')
   }
 
   if (session) {
@@ -106,11 +98,6 @@ export default function App() {
             gawon<span>26</span>
           </h1>
           <div className="workspace__meta">
-            {tab === 'tbd' ? (
-              <span className={`sync-pill sync-pill--${syncState}`}>
-                {syncLabel(syncState)}
-              </span>
-            ) : null}
             <PushNotice userId={session.id} />
             <DndNotice userId={session.id} />
             <button type="button" className="text-btn" onClick={handleSignOut}>
@@ -146,13 +133,7 @@ export default function App() {
 
         {tab === 'w-habit' ? <HabitPage boardKey="w" userId={session.id} /> : null}
 
-        {tab === 'calendar' ? <CalendarPage userId={session.id} /> : null}
-
         {tab === 'personal' ? <PersonalPage userId={session.id} /> : null}
-
-        {tab === 'agenda' ? <AgendaPage userId={session.id} /> : null}
-
-        {tab === 'tbd' ? <BoardPage userId={session.id} onSyncState={setSyncState} /> : null}
       </main>
     )
   }
@@ -212,19 +193,4 @@ export default function App() {
       </div>
     </main>
   )
-}
-
-function syncLabel(state) {
-  switch (state) {
-    case 'loading':
-      return '연결 중'
-    case 'saving':
-      return '동기화 중'
-    case 'live':
-      return '실시간'
-    case 'error':
-      return '오류'
-    default:
-      return '대기'
-  }
 }
