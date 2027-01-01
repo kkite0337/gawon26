@@ -8,6 +8,7 @@ import HabitPage from './pages/HabitPage'
 import StarEditAlert from './components/StarEditAlert'
 import PushNotice from './components/PushNotice'
 import DndNotice from './components/DndNotice'
+import BoardStatusBar from './components/BoardStatusBar'
 
 const PEOPLE = [
   { id: 'g', label: '가연' },
@@ -155,6 +156,10 @@ export default function App() {
               </button>
             ))}
           </nav>
+        ) : null}
+
+        {person === 'g' || person === 'w' ? (
+          <BoardStatusBar key={person} boardKey={person} userId={session.id} />
         ) : null}
 
         {(person === 'g' || person === 'w') && section === 'challenge' ? (

@@ -474,13 +474,43 @@ input {
   gap: 1rem;
 }
 
-.habit__date {
+.board-status {
+  position: relative;
+  width: min(76rem, 100%);
+  margin: 1.15rem auto 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.board-status__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.board-status__date {
   margin: 0;
+  min-width: 0;
   font-family: var(--font-display);
-  font-size: 1.45rem;
+  font-size: clamp(1.15rem, 3.4vw, 1.45rem);
   font-weight: 700;
   color: var(--leaf);
   white-space: nowrap;
+}
+
+.board-status .points-badge {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-items: end;
+  gap: 0.4rem;
+  min-width: 0;
+  flex-shrink: 0;
+}
+
+.board-status + .workspace__panel {
+  margin-top: 0.85rem;
 }
 
 .habit-note {
@@ -1517,6 +1547,14 @@ input {
   .workspace__meta {
     flex-wrap: wrap;
     justify-content: flex-end;
+  }
+
+  .board-status__date {
+    font-size: 1.05rem;
+  }
+
+  .board-status .points-badge__value {
+    font-size: 1.55rem;
   }
 
   .challenge__grid,

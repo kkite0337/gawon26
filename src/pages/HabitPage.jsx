@@ -17,14 +17,7 @@ function seoulToday() {
   }).formatToParts(now)
   const read = (type) => parts.find((part) => part.type === type)?.value ?? ''
   const iso = `${read('year')}-${read('month')}-${read('day')}`
-  const label = new Intl.DateTimeFormat('ko-KR', {
-    timeZone: 'Asia/Seoul',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    weekday: 'long',
-  }).format(now)
-  return { iso, label }
+  return { iso }
 }
 
 function addDays(isoDate, days) {
@@ -821,7 +814,6 @@ export default function HabitPage({ boardKey, userId }) {
 
   return (
     <section className="workspace__panel habit">
-      <p className="habit__date">{today.label}</p>
       <div className="habit__columns">
       <div className="habit__col">
       <div className="habit-note">

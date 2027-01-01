@@ -5,7 +5,6 @@ import {
   notifyChallengeStarRequest,
   notifyCouponUseRequest,
   notifyFlashChallengeRegistered,
-  notifyStarEditRequest,
 } from '../lib/push'
 import { supabase } from '../lib/supabase'
 
@@ -90,7 +89,6 @@ export default function ChallengePage({ boardKey, userId }) {
   const isVerifier = userId === roles.verifierId
 
   const [points, setPoints] = useState(0)
-  const [editAccess, setEditAccess] = useState(null)
   const [challenges, setChallenges] = useState([])
   const [flashes, setFlashes] = useState([])
   const [rewards, setRewards] = useState([])
@@ -98,8 +96,6 @@ export default function ChallengePage({ boardKey, userId }) {
   const [editing, setEditing] = useState(false)
   const [editingFlash, setEditingFlash] = useState(false)
   const [editingRewards, setEditingRewards] = useState(false)
-  const [editingPoints, setEditingPoints] = useState(false)
-  const [pointsDraft, setPointsDraft] = useState(0)
   const [vouchers, setVouchers] = useState([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -231,7 +227,7 @@ export default function ChallengePage({ boardKey, userId }) {
         const [pointsRes, vouchersRes, challengeList, rewardList] = await Promise.all([
           supabase
             .from('board_points')
-            .select('points, edit_access')
+            .select('points')
             .eq('board', boardKey)
             .maybeSingle(),
           supabase
@@ -264,7 +260,6 @@ export default function ChallengePage({ boardKey, userId }) {
         }
 
         setPoints(pointsRes.data?.points ?? 0)
-        setEditAccess(pointsRes.data?.edit_access ?? null)
         setVouchers(vouchersRes.data ?? [])
         if (!editingRef.current) {
           setChallenges(cloneChallenges(challengeList))
@@ -294,7 +289,6 @@ export default function ChallengePage({ boardKey, userId }) {
         (payload) => {
           if (!payload.new) return
           if (payload.new.points != null) setPoints(payload.new.points)
-          setEditAccess(payload.new.edit_access ?? null)
         },
       )
       .on(
@@ -380,12 +374,11 @@ export default function ChallengePage({ boardKey, userId }) {
     const timer = setInterval(async () => {
       const { data, error: refreshError } = await supabase
         .from('board_points')
-        .select('points, edit_access')
+        .select('points')
         .eq('board', boardKey)
         .maybeSingle()
       if (!active || refreshError || !data) return
       setPoints(data.points ?? 0)
-      setEditAccess(data.edit_access ?? null)
     }, 2000)
 
     return () => {
@@ -619,59 +612,6 @@ export default function ChallengePage({ boardKey, userId }) {
       setChallengeRequests((prev) => prev.filter((item) => item.id !== request.id))
     } catch (err) {
       setError(err.message || '별 부여 요청 처리에 실패했습니다.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  async function requestPointsEdit() {
-    if (!supabase || busy || !isVerifier || editAccess) return
-    setBusy(true)
-    setError('')
-    try {
-      const { error: pointsError } = await supabase
-        .from('board_points')
-        .update({
-          edit_access: 'pending',
-          updated_at: new Date().toISOString(),
-        })
-        .eq('board', boardKey)
-      if (pointsError) throw pointsError
-      setEditAccess('pending')
-      void notifyStarEditRequest(boardKey).catch(() => {})
-    } catch (err) {
-      setError(err.message || '별 개수 수정 요청에 실패했습니다.')
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  function startEditPoints() {
-    if (!isVerifier || editAccess !== 'granted') return
-    setPointsDraft(points)
-    setEditingPoints(true)
-  }
-
-  async function savePoints() {
-    if (!supabase || busy || !isVerifier || editAccess !== 'granted') return
-    const nextPoints = Math.max(0, Math.floor(Number(pointsDraft) || 0))
-    setBusy(true)
-    setError('')
-    try {
-      const { error: pointsError } = await supabase
-        .from('board_points')
-        .update({
-          points: nextPoints,
-          edit_access: null,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('board', boardKey)
-      if (pointsError) throw pointsError
-      setPoints(nextPoints)
-      setEditAccess(null)
-      setEditingPoints(false)
-    } catch (err) {
-      setError(err.message || '별 개수 수정에 실패했습니다.')
     } finally {
       setBusy(false)
     }
@@ -1171,59 +1111,9 @@ export default function ChallengePage({ boardKey, userId }) {
     <section className="workspace__panel challenge">
       <div className="challenge__header">
         <h2 className="page-title">{roles.title}</h2>
-        <div className="points-badge" aria-label="보유 별">
-          <div className="points-badge__label-row">
-            {isVerifier ? (
-              editingPoints ? (
-                <button
-                  type="button"
-                  className="text-action text-action--strong"
-                  disabled={busy}
-                  onClick={() => void savePoints()}
-                >
-                  저장
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className={
-                    editAccess === 'granted'
-                      ? 'text-action text-action--strong'
-                      : 'text-action'
-                  }
-                  disabled={busy || editAccess === 'pending'}
-                  onClick={() =>
-                    editAccess === 'granted'
-                      ? startEditPoints()
-                      : void requestPointsEdit()
-                  }
-                >
-                  수정
-                </button>
-              )
-            ) : null}
-            <span className="points-badge__label">보유 ★</span>
-          </div>
-          {editingPoints && isVerifier ? (
-            <input
-              className="edit-input edit-input--num points-badge__input"
-              type="number"
-              min="0"
-              value={pointsDraft}
-              onChange={(event) => setPointsDraft(event.target.value)}
-              aria-label="보유 별 개수"
-            />
-          ) : (
-            <strong className="points-badge__value">{points}</strong>
-          )}
-        </div>
       </div>
 
       {error ? <p className="form-error">{error}</p> : null}
-
-      {isVerifier && editAccess === 'pending' ? (
-        <p className="workspace__hint">보유 ★ 수정 승인 대기 중</p>
-      ) : null}
 
       {isVerifier && habitRequests.length > 0 ? (
         <div className="panel-card use-requests">
