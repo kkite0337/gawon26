@@ -390,13 +390,13 @@ export default function ChallengePage({ boardKey, userId }) {
   }, [boardKey])
 
   useEffect(() => {
-    if (!supabase || !isChallenger) {
+    if (!supabase || !isVerifier) {
       setHabitRequests([])
       return undefined
     }
 
     let active = true
-    const habitBoard = boardKey === 'w' ? 'g' : 'w'
+    const habitBoard = boardKey
 
     async function loadHabitRequests() {
       const today = seoulNow().date
@@ -460,7 +460,7 @@ export default function ChallengePage({ boardKey, userId }) {
       clearInterval(timer)
       void supabase.removeChannel(channel)
     }
-  }, [boardKey, isChallenger])
+  }, [boardKey, isVerifier])
 
   async function completeChallenge(challenge) {
     if (!supabase || busy || editing) return
@@ -878,7 +878,7 @@ export default function ChallengePage({ boardKey, userId }) {
   }
 
   async function resolveHabitRequest(request, approve) {
-    if (!supabase || busy || !isChallenger) return
+    if (!supabase || busy || !isVerifier) return
     setBusy(true)
     setError('')
     try {
@@ -922,6 +922,7 @@ export default function ChallengePage({ boardKey, userId }) {
           updated_at: new Date().toISOString(),
         })
         if (pointsError) throw pointsError
+        if (request.board === boardKey) setPoints(nextPoints)
       }
 
       setHabitRequests((prev) =>
@@ -1072,7 +1073,7 @@ export default function ChallengePage({ boardKey, userId }) {
         <p className="workspace__hint">보유 ★ 수정 승인 대기 중</p>
       ) : null}
 
-      {isChallenger && habitRequests.length > 0 ? (
+      {isVerifier && habitRequests.length > 0 ? (
         <div className="panel-card use-requests">
           <div className="panel-card__head">
             <h3 className="section-title">별 부여 요청</h3>
@@ -1085,8 +1086,8 @@ export default function ChallengePage({ boardKey, userId }) {
               >
                 <div>
                   {request.kind === 'weekly'
-                    ? `일주일 습관을 완료했습니다. 별 ${request.stars}개를 부여하시겠습니까?`
-                    : '오늘의 루틴을 완료했습니다. 별을 부여하시겠습니까?'}
+                    ? `${roles.challengerName === '가연' ? '가연이가' : '원규가'} 일주일 습관을 완료했습니다. 별 ${request.stars}개를 부여하시겠습니까?`
+                    : `${roles.challengerName === '가연' ? '가연이가' : '원규가'} 오늘의 루틴을 완료했습니다. 별을 부여하시겠습니까?`}
                 </div>
                 <div className="item-list__actions">
                   <button
