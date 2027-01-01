@@ -624,6 +624,19 @@ input {
   border-top: 1px solid var(--line);
 }
 
+.habit-edit__row--weekly {
+  grid-template-columns: minmax(0, 1fr) auto auto 2rem;
+}
+
+.habit-edit__num {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--ink-muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
 .habit-week {
   display: grid;
   grid-template-columns: minmax(0, 1fr) repeat(7, 2.05rem);
@@ -684,6 +697,7 @@ input {
 }
 
 .habit-week__box {
+  position: relative;
   width: 1.55rem;
   height: 1.55rem;
   padding: 0;
@@ -701,6 +715,28 @@ input {
 .habit-week__box--on {
   background: var(--leaf);
   border-color: var(--leaf);
+}
+
+.habit-week__box--on::after {
+  content: '';
+  position: absolute;
+  left: 0.48rem;
+  top: 0.22rem;
+  width: 0.32rem;
+  height: 0.62rem;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.habit-week--plain {
+  margin-top: 0.35rem;
+}
+
+.habit-week--plain .habit-week__name .habit-rate__ask,
+.habit-week--plain .habit-week__name .habit-rate__note {
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
 }
 
 .habit-week__box:disabled {
@@ -721,6 +757,13 @@ input {
   .habit-week__box {
     width: 1.75rem;
     height: 1.75rem;
+  }
+
+  .habit-week__box--on::after {
+    left: 0.55rem;
+    top: 0.26rem;
+    width: 0.36rem;
+    height: 0.7rem;
   }
 }
 
