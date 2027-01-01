@@ -780,12 +780,6 @@ export default function HabitPage({ boardKey, userId }) {
     }
   }
 
-  function weeklyDoneCount(item) {
-    return Array.from({ length: item.times }, (_, slot) => weeklyChecks.has(slotKey(item.id, slot))).filter(
-      Boolean,
-    ).length
-  }
-
   return (
     <section className="workspace__panel habit">
       <p className="habit__date">{today.label}</p>
@@ -812,8 +806,6 @@ export default function HabitPage({ boardKey, userId }) {
         <p className="habit-rate__value" aria-label={`달성 ${achievedCount}, 목표 ${targetCount}`}>
           {rateLabel}
         </p>
-        {requestStatus === 'pending' ? <p className="habit-rate__note">별 요청을 보냈습니다.</p> : null}
-        {requestStatus === 'granted' ? <p className="habit-rate__note">별을 받았습니다.</p> : null}
       </div>
 
       <div className="panel-card habit-check">
@@ -1013,15 +1005,13 @@ export default function HabitPage({ boardKey, userId }) {
           <p className="workspace__hint">등록된 습관이 없습니다.</p>
         ) : (
           <div className="habit-week habit-week--plain">
-            {savedWeekly.map((item) => {
-              const done = weeklyDoneCount(item)
-              const status = weeklyRequests[item.id]
-              return (
+            {savedWeekly.map((item) => (
                 <div key={item.id} className="habit-week__row">
                   <div className="habit-week__name">
-                    {item.name}({item.stars})
-                    {status === 'pending' ? <span className="habit-rate__note">별 요청을 보냈습니다.</span> : null}
-                    {status === 'granted' ? <span className="habit-rate__note">별을 받았습니다.</span> : null}
+                    <span>{item.name}</span>
+                    <span className="item-list__stars" aria-label={`별 ${item.stars}개`}>
+                      {'★'.repeat(item.stars)}
+                    </span>
                   </div>
                   {Array.from({ length: 7 }, (_, column) => {
                     const slot = column - (7 - item.times)
@@ -1043,8 +1033,7 @@ export default function HabitPage({ boardKey, userId }) {
                     )
                   })}
                 </div>
-              )
-            })}
+            ))}
           </div>
         )}
       </div>

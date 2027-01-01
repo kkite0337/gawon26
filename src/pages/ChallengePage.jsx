@@ -401,7 +401,7 @@ export default function ChallengePage({ boardKey, userId }) {
     async function loadHabitRequests() {
       const today = seoulNow().date
       const weekStart = weekStartOf(today)
-      const [dailyRes, weeklyRes] = await Promise.all([
+      const [dailyRes, weeklyRes, weeklyItemRes] = await Promise.all([
         supabase
           .from('habit_star_requests')
           .select('board, request_date, status')
@@ -414,12 +414,16 @@ export default function ChallengePage({ boardKey, userId }) {
           .eq('board', habitBoard)
           .eq('week_start', weekStart)
           .eq('status', 'pending'),
+        supabase.from('habit_weekly_items').select('id, name').eq('board', habitBoard),
       ])
       if (!active) return
       if (dailyRes.error || weeklyRes.error) {
         setHabitRequests([])
         return
       }
+      const weeklyNames = Object.fromEntries(
+        (weeklyItemRes.data ?? []).map((item) => [item.id, item.name]),
+      )
       setHabitRequests([
         ...(dailyRes.data ?? []).map((row) => ({
           kind: 'daily',
@@ -432,6 +436,7 @@ export default function ChallengePage({ boardKey, userId }) {
           board: row.board,
           week_start: row.week_start,
           item_id: row.item_id,
+          name: weeklyNames[row.item_id] || '',
           stars: row.stars,
         })),
       ])
@@ -1086,7 +1091,7 @@ export default function ChallengePage({ boardKey, userId }) {
               >
                 <div>
                   {request.kind === 'weekly'
-                    ? `${roles.challengerName === '가연' ? '가연이가' : '원규가'} 일주일 습관을 완료했습니다. 별 ${request.stars}개를 부여하시겠습니까?`
+                    ? `${roles.challengerName === '가연' ? '가연이가' : '원규가'} 일주일${request.name ? ` - ${request.name}` : ''} 습관을 완료했습니다. 별 ${request.stars}개를 부여하시겠습니까?`
                     : `${roles.challengerName === '가연' ? '가연이가' : '원규가'} 오늘의 루틴을 완료했습니다. 별을 부여하시겠습니까?`}
                 </div>
                 <div className="item-list__actions">

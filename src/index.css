@@ -739,10 +739,9 @@ input {
   margin-top: 0.35rem;
 }
 
-.habit-week--plain .habit-week__name .habit-rate__ask,
-.habit-week--plain .habit-week__name .habit-rate__note {
-  margin-top: 0.2rem;
-  font-size: 0.75rem;
+.habit-week--plain .habit-week__name {
+  flex-wrap: wrap;
+  gap: 0.2rem 0.4rem;
 }
 
 .habit-week__box:disabled {
