@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import { BOARD_ROLES, CHALLENGES, REWARDS } from '../data/catalog'
+import { notifyStarEditRequest } from '../lib/push'
 import { supabase } from '../lib/supabase'
 
 function cloneChallenges(list) {
@@ -502,6 +503,7 @@ export default function ChallengePage({ boardKey, userId }) {
         .eq('board', boardKey)
       if (pointsError) throw pointsError
       setEditAccess('pending')
+      void notifyStarEditRequest(boardKey).catch(() => {})
     } catch (err) {
       setError(err.message || '별 개수 수정 요청에 실패했습니다.')
     } finally {

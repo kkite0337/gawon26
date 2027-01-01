@@ -1,0 +1,45 @@
+self.addEventListener('install', (event) => {
+  event.waitUntil(self.skipWaiting())
+})
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.clients.claim())
+})
+
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'gawon',
+    body: '새 알림이 있습니다.',
+    url: '/',
+  }
+
+  try {
+    if (event.data) payload = { ...payload, ...event.data.json() }
+  } catch {
+    const text = event.data ? event.data.text() : ''
+    if (text) payload.body = text
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title || 'gawon', {
+      body: payload.body || '',
+      icon: '/assets/apple-touch-icon.png',
+      badge: '/assets/favicon-48.png',
+      data: { url: payload.url || '/' },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const target = event.notification.data?.url || '/'
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      for (const client of windows) {
+        if ('focus' in client) return client.focus()
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(target)
+      return undefined
+    }),
+  )
+})

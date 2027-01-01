@@ -251,6 +251,18 @@ input {
   text-underline-offset: 0.18em;
 }
 
+.push-notice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.push-notice__state,
+.push-notice__hint {
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+}
+
 .tabnav {
   position: relative;
   width: min(48rem, 100%);
@@ -1816,6 +1828,15 @@ input {
 }
 
 @media (max-width: 800px) {
+  .workspace__bar {
+    flex-wrap: wrap;
+  }
+
+  .workspace__meta {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
   .challenge__grid,
   .calendar__grid,
   .agenda__body,

@@ -8,6 +8,7 @@ import PersonalPage from './pages/PersonalPage'
 import ChallengePage from './pages/ChallengePage'
 import HabitPage from './pages/HabitPage'
 import StarEditAlert from './components/StarEditAlert'
+import PushNotice from './components/PushNotice'
 
 const TABS = [
   { id: 'g-challenge', label: 'G챌린지' },
@@ -71,6 +72,7 @@ export default function App() {
                 {syncLabel(syncState)}
               </span>
             ) : null}
+            <PushNotice userId={session.id} />
             <button type="button" className="text-btn" onClick={handleSignOut}>
               Sign out
             </button>
