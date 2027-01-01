@@ -1479,8 +1479,17 @@ input {
 }
 
 .item-list__row--request {
-  align-items: flex-start;
-  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.item-list__row--request > div:first-child {
+  min-width: 0;
+  flex: 1;
+}
+
+.item-list__row--request .item-list__actions {
+  flex-shrink: 0;
 }
 
 .item-list__inline {
