@@ -1256,11 +1256,12 @@ export default function ChallengePage({ boardKey, userId }) {
                   </button>
                   <button
                     type="button"
-                    className="chip-btn"
+                    className="icon-btn"
+                    aria-label="거절"
                     disabled={busy}
                     onClick={() => void resolveHabitRequest(request, false)}
                   >
-                    거절
+                    ×
                   </button>
                 </div>
               </li>
@@ -1292,11 +1293,12 @@ export default function ChallengePage({ boardKey, userId }) {
                   </button>
                   <button
                     type="button"
-                    className="chip-btn"
+                    className="icon-btn"
+                    aria-label="거절"
                     disabled={busy}
                     onClick={() => void resolveChallengeRequest(request, false)}
                   >
-                    거절
+                    ×
                   </button>
                 </div>
               </li>
@@ -1328,11 +1330,12 @@ export default function ChallengePage({ boardKey, userId }) {
                   </button>
                   <button
                     type="button"
-                    className="chip-btn"
+                    className="icon-btn"
+                    aria-label="거절"
                     disabled={busy}
                     onClick={() => void resolveUseRequest(voucher, false)}
                   >
-                    거절
+                    ×
                   </button>
                 </div>
               </li>
