@@ -136,7 +136,7 @@ Deno.serve(async (req) => {
     }
     targetUserId = roles.verifierId
     title = '습관 별 부여 요청'
-    message = `${who} ${habitLabel} 습관을 완료했습니다. 별을 부여해보세요!`
+    message = `${who} ${habitLabel} 습관을 완료했습니다. 별을 부여해주세요!`
   } else if (kind === 'challenge-star') {
     if (!requestId) return json({ error: '요청을 찾지 못했습니다.' }, 400)
     const { data: challengeRequest, error: challengeRequestError } = await supabase
