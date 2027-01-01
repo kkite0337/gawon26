@@ -36,7 +36,7 @@ export default function PushNotice({ userId }) {
   }
 
   if (status === 'on') {
-    return <span className="push-notice__state">알림 켜짐</span>
+    return null
   }
 
   if (iphone && !standalone) {

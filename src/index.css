@@ -257,7 +257,6 @@ input {
   gap: 0.45rem;
 }
 
-.push-notice__state,
 .push-notice__hint {
   font-size: 0.78rem;
   color: var(--ink-muted);
