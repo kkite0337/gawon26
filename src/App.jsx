@@ -6,11 +6,14 @@ import BoardPage from './pages/BoardPage'
 import CalendarPage from './pages/CalendarPage'
 import PersonalPage from './pages/PersonalPage'
 import ChallengePage from './pages/ChallengePage'
+import HabitPage from './pages/HabitPage'
 import StarEditAlert from './components/StarEditAlert'
 
 const TABS = [
   { id: 'g-challenge', label: 'G챌린지' },
   { id: 'w-challenge', label: 'W챌린지' },
+  { id: 'g-habit', label: 'G습관' },
+  { id: 'w-habit', label: 'W습관' },
   { id: 'calendar', label: '기억 캘린더' },
   { id: 'personal', label: '일정 캘린더' },
   { id: 'agenda', label: '안건' },
@@ -96,6 +99,10 @@ export default function App() {
         {tab === 'w-challenge' ? (
           <ChallengePage boardKey="w" userId={session.id} />
         ) : null}
+
+        {tab === 'g-habit' ? <HabitPage title="G습관" /> : null}
+
+        {tab === 'w-habit' ? <HabitPage title="W습관" /> : null}
 
         {tab === 'calendar' ? <CalendarPage userId={session.id} /> : null}
 
