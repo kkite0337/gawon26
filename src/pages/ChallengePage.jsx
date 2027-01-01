@@ -45,6 +45,13 @@ function addDays(isoDate, days) {
   return `${y}-${m}-${d}`
 }
 
+function weekStartOf(isoDate) {
+  const [year, month, day] = isoDate.split('-').map(Number)
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+  const mondayOffset = weekday === 0 ? -6 : 1 - weekday
+  return addDays(isoDate, mondayOffset)
+}
+
 function isFlashExpired(deadline) {
   if (!deadline) return false
   const now = seoulNow()
@@ -91,6 +98,7 @@ export default function ChallengePage({ boardKey, userId }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [dialog, setDialog] = useState(null)
+  const [habitRequests, setHabitRequests] = useState([])
   const editingRef = useRef(false)
   const editingFlashRef = useRef(false)
   const editingRewardsRef = useRef(false)
@@ -380,6 +388,79 @@ export default function ChallengePage({ boardKey, userId }) {
       void supabase.removeChannel(channel)
     }
   }, [boardKey])
+
+  useEffect(() => {
+    if (!supabase || !isChallenger) {
+      setHabitRequests([])
+      return undefined
+    }
+
+    let active = true
+    const habitBoard = boardKey === 'w' ? 'g' : 'w'
+
+    async function loadHabitRequests() {
+      const today = seoulNow().date
+      const weekStart = weekStartOf(today)
+      const [dailyRes, weeklyRes] = await Promise.all([
+        supabase
+          .from('habit_star_requests')
+          .select('board, request_date, status')
+          .eq('board', habitBoard)
+          .eq('request_date', today)
+          .eq('status', 'pending'),
+        supabase
+          .from('habit_weekly_star_requests')
+          .select('board, week_start, item_id, stars, status')
+          .eq('board', habitBoard)
+          .eq('week_start', weekStart)
+          .eq('status', 'pending'),
+      ])
+      if (!active) return
+      if (dailyRes.error || weeklyRes.error) {
+        setHabitRequests([])
+        return
+      }
+      setHabitRequests([
+        ...(dailyRes.data ?? []).map((row) => ({
+          kind: 'daily',
+          board: row.board,
+          request_date: row.request_date,
+          stars: 1,
+        })),
+        ...(weeklyRes.data ?? []).map((row) => ({
+          kind: 'weekly',
+          board: row.board,
+          week_start: row.week_start,
+          item_id: row.item_id,
+          stars: row.stars,
+        })),
+      ])
+    }
+
+    void loadHabitRequests()
+    const timer = setInterval(() => {
+      void loadHabitRequests()
+    }, 2000)
+    const channel = supabase
+      .channel(`habit-grant-${boardKey}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'habit_star_requests' }, () => {
+        void loadHabitRequests()
+      })
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'habit_weekly_star_requests' },
+        () => {
+          void loadHabitRequests()
+        },
+      )
+      .subscribe()
+
+    return () => {
+      active = false
+      clearInterval(timer)
+      void supabase.removeChannel(channel)
+    }
+  }, [boardKey, isChallenger])
 
   async function completeChallenge(challenge) {
     if (!supabase || busy || editing) return
@@ -796,6 +877,67 @@ export default function ChallengePage({ boardKey, userId }) {
     }
   }
 
+  async function resolveHabitRequest(request, approve) {
+    if (!supabase || busy || !isChallenger) return
+    setBusy(true)
+    setError('')
+    try {
+      const query =
+        request.kind === 'weekly'
+          ? supabase
+              .from('habit_weekly_star_requests')
+              .update({
+                status: approve ? 'granted' : 'rejected',
+                updated_at: new Date().toISOString(),
+              })
+              .eq('board', request.board)
+              .eq('week_start', request.week_start)
+              .eq('item_id', request.item_id)
+              .eq('status', 'pending')
+              .select('board')
+          : supabase
+              .from('habit_star_requests')
+              .update({
+                status: approve ? 'granted' : 'rejected',
+                updated_at: new Date().toISOString(),
+              })
+              .eq('board', request.board)
+              .eq('request_date', request.request_date)
+              .eq('status', 'pending')
+              .select('board')
+      const { data, error: requestError } = await query
+      if (requestError) throw requestError
+
+      if (approve && data?.length) {
+        const { data: pointsRow, error: pointsReadError } = await supabase
+          .from('board_points')
+          .select('points')
+          .eq('board', request.board)
+          .maybeSingle()
+        if (pointsReadError) throw pointsReadError
+        const nextPoints = (pointsRow?.points ?? 0) + (request.stars || 1)
+        const { error: pointsError } = await supabase.from('board_points').upsert({
+          board: request.board,
+          points: nextPoints,
+          updated_at: new Date().toISOString(),
+        })
+        if (pointsError) throw pointsError
+      }
+
+      setHabitRequests((prev) =>
+        prev.filter((item) =>
+          request.kind === 'weekly'
+            ? !(item.kind === 'weekly' && item.item_id === request.item_id)
+            : item.kind !== 'daily',
+        ),
+      )
+    } catch (err) {
+      setError(err.message || '별 부여 요청 처리에 실패했습니다.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   function askUseVoucher(voucher) {
     if (!isChallenger || voucher.status !== 'owned') return
     setDialog({
@@ -928,6 +1070,46 @@ export default function ChallengePage({ boardKey, userId }) {
 
       {isVerifier && editAccess === 'pending' ? (
         <p className="workspace__hint">보유 ★ 수정 승인 대기 중</p>
+      ) : null}
+
+      {isChallenger && habitRequests.length > 0 ? (
+        <div className="panel-card use-requests">
+          <div className="panel-card__head">
+            <h3 className="section-title">별 부여 요청</h3>
+          </div>
+          <ul className="item-list">
+            {habitRequests.map((request) => (
+              <li
+                key={request.kind === 'weekly' ? `weekly-${request.item_id}` : 'daily'}
+                className="item-list__row item-list__row--request"
+              >
+                <div>
+                  {request.kind === 'weekly'
+                    ? `일주일 습관을 완료했습니다. 별 ${request.stars}개를 부여하시겠습니까?`
+                    : '오늘의 루틴을 완료했습니다. 별을 부여하시겠습니까?'}
+                </div>
+                <div className="item-list__actions">
+                  <button
+                    type="button"
+                    className="chip-btn chip-btn--primary"
+                    disabled={busy}
+                    onClick={() => void resolveHabitRequest(request, true)}
+                  >
+                    확인
+                  </button>
+                  <button
+                    type="button"
+                    className="chip-btn"
+                    disabled={busy}
+                    onClick={() => void resolveHabitRequest(request, false)}
+                  >
+                    거절
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
 
       {isVerifier && pendingVouchers.length > 0 ? (

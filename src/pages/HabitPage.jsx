@@ -72,11 +72,31 @@ function clampCount(value, max) {
   return Math.min(max, Math.max(1, next))
 }
 
+function promptStorageKey(kind, board, stamp, itemId = '') {
+  return `gawon26.habit-prompt.${kind}.${board}.${stamp}.${itemId}`
+}
+
+function wasPrompted(key) {
+  try {
+    return localStorage.getItem(key) === '1'
+  } catch {
+    return false
+  }
+}
+
+function markPrompted(key) {
+  try {
+    localStorage.setItem(key, '1')
+  } catch {
+    // Ignore storage failures and keep the in-memory guard.
+  }
+}
+
 export default function HabitPage({ boardKey, userId }) {
   const roles = BOARD_ROLES[boardKey]
-  const canEdit = userId === roles.challengerId
-  const canCheck = userId === roles.verifierId
-  const canWriteNote = canCheck
+  const canEdit = userId === roles.verifierId
+  const canCheck = userId === roles.challengerId
+  const canWriteNote = canEdit
   const writerLabel = roles.verifierName === '가연' ? '가연이' : '원규가'
   const [today, setToday] = useState(() => seoulToday())
   const days = useMemo(() => weekDays(today.iso), [today.iso])
@@ -644,9 +664,13 @@ export default function HabitPage({ boardKey, userId }) {
       wasCompleteRef.current = allDone
       return
     }
-    if (allDone && !wasCompleteRef.current) setStarPrompt(true)
+    const promptKey = promptStorageKey('daily', boardKey, today.iso)
+    if (allDone && !wasCompleteRef.current && !wasPrompted(promptKey)) {
+      markPrompted(promptKey)
+      setStarPrompt(true)
+    }
     wasCompleteRef.current = allDone
-  }, [allDone, canCheck, checklistReady, requestReady, requestStatus])
+  }, [allDone, boardKey, canCheck, checklistReady, requestReady, requestStatus, today.iso])
 
   useEffect(() => {
     if (!checklistReady || !canCheck || weeklyPrompt) return
@@ -657,11 +681,15 @@ export default function HabitPage({ boardKey, userId }) {
       const done = item.times > 0 && doneCount === item.times
       const status = weeklyRequests[item.id]
       const wasDone = weeklyDoneRef.current[item.id]
+      const promptKey = promptStorageKey('weekly', boardKey, weekStart, item.id)
       weeklyDoneRef.current[item.id] = done
-      return done && !wasDone && status !== 'pending' && status !== 'granted'
+      return done && !wasDone && status !== 'pending' && status !== 'granted' && !wasPrompted(promptKey)
     })
-    if (newlyDone) setWeeklyPrompt(newlyDone)
-  }, [canCheck, checklistReady, savedWeekly, weeklyChecks, weeklyPrompt, weeklyRequests])
+    if (newlyDone) {
+      markPrompted(promptStorageKey('weekly', boardKey, weekStart, newlyDone.id))
+      setWeeklyPrompt(newlyDone)
+    }
+  }, [boardKey, canCheck, checklistReady, savedWeekly, weekStart, weeklyChecks, weeklyPrompt, weeklyRequests])
 
   async function requestStar() {
     if (!supabase || !canCheck || busy || !allDone) return
@@ -741,11 +769,6 @@ export default function HabitPage({ boardKey, userId }) {
         <p className="habit-rate__value" aria-label={`달성 ${achievedCount}, 목표 ${targetCount}`}>
           {rateLabel}
         </p>
-        {allDone && canCheck && requestStatus !== 'pending' && requestStatus !== 'granted' ? (
-          <button type="button" className="habit-rate__ask" onClick={() => setStarPrompt(true)}>
-            오늘의 습관을 모두 완료했습니다. 별을 요청하시겠습니까?
-          </button>
-        ) : null}
         {requestStatus === 'pending' ? <p className="habit-rate__note">별 요청을 보냈습니다.</p> : null}
         {requestStatus === 'granted' ? <p className="habit-rate__note">별을 받았습니다.</p> : null}
       </div>
@@ -946,15 +969,6 @@ export default function HabitPage({ boardKey, userId }) {
                 <div key={item.id} className="habit-week__row">
                   <div className="habit-week__name">
                     {item.name}({item.stars})
-                    {done === item.times && canCheck && status !== 'pending' && status !== 'granted' ? (
-                      <button
-                        type="button"
-                        className="habit-rate__ask"
-                        onClick={() => setWeeklyPrompt(item)}
-                      >
-                        이 습관을 완료했습니다. 별을 요청하시겠습니까?
-                      </button>
-                    ) : null}
                     {status === 'pending' ? <span className="habit-rate__note">별 요청을 보냈습니다.</span> : null}
                     {status === 'granted' ? <span className="habit-rate__note">별을 받았습니다.</span> : null}
                   </div>
