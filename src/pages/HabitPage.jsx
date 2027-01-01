@@ -77,7 +77,13 @@ function digitsOnly(value) {
 }
 
 function promptStorageKey(kind, board, stamp, itemId = '') {
+  if (kind === 'daily') return `gawon26.habit-prompt.v2.${kind}.${board}.${stamp}.${itemId}`
   return `gawon26.habit-prompt.${kind}.${board}.${stamp}.${itemId}`
+}
+
+function readRequestItemIds(value) {
+  if (!Array.isArray(value)) return []
+  return value.filter((id) => typeof id === 'string')
 }
 
 function wasPrompted(key) {
@@ -138,7 +144,7 @@ export default function HabitPage({ boardKey, userId }) {
   const [editingWeekly, setEditingWeekly] = useState(false)
   const [busy, setBusy] = useState(false)
   const [dialog, setDialog] = useState(null)
-  const [requestStatus, setRequestStatus] = useState(null)
+  const [requestItemIds, setRequestItemIds] = useState([])
   const [starPrompt, setStarPrompt] = useState(false)
   const [weeklyPrompt, setWeeklyPrompt] = useState(null)
   const [weeklyRequests, setWeeklyRequests] = useState({})
@@ -183,6 +189,7 @@ export default function HabitPage({ boardKey, userId }) {
     contentRef.current = ''
     setChecklistReady(false)
     setRequestReady(false)
+    setRequestItemIds([])
     wasCompleteRef.current = false
     weeklyDoneRef.current = {}
     setStarPrompt(false)
@@ -288,20 +295,28 @@ export default function HabitPage({ boardKey, userId }) {
     }
 
     async function loadRequest() {
-      const { data, error: requestError } = await supabase
+      const withIds = await supabase
         .from('habit_star_requests')
-        .select('status')
+        .select('status, item_ids')
         .eq('board', boardKey)
         .eq('request_date', today.iso)
         .maybeSingle()
+      const result = withIds.error
+        ? await supabase
+            .from('habit_star_requests')
+            .select('status')
+            .eq('board', boardKey)
+            .eq('request_date', today.iso)
+            .maybeSingle()
+        : withIds
       if (!active) return
-      if (requestError) {
-        setError(requestError.message)
-        setRequestStatus(null)
+      if (result.error) {
+        setError(result.error.message)
+        setRequestItemIds([])
         setRequestReady(true)
         return
       }
-      setRequestStatus(data?.status ?? null)
+      setRequestItemIds(readRequestItemIds(result.data?.item_ids))
       setRequestReady(true)
     }
 
@@ -694,26 +709,21 @@ export default function HabitPage({ boardKey, userId }) {
       return
     }
 
-    if (promptedIds === 'legacy') {
-      writePromptedHabitIds(promptKey, currentIds)
-      promptedIds = currentIds
-    }
-
     const becameComplete = !wasCompleteRef.current
     wasCompleteRef.current = true
     if (!becameComplete) return
 
-    if (!promptedIds && (requestStatus === 'pending' || requestStatus === 'granted')) {
-      writePromptedHabitIds(promptKey, currentIds)
-      return
-    }
-
-    const addedSincePrompt = !promptedIds || currentIds.some((id) => !promptedIds.includes(id))
+    const baselineIds = requestItemIds.length > 0
+      ? requestItemIds
+      : Array.isArray(promptedIds)
+        ? promptedIds
+        : null
+    const addedSincePrompt = !baselineIds || currentIds.some((id) => !baselineIds.includes(id))
     if (!addedSincePrompt) return
 
     writePromptedHabitIds(promptKey, currentIds)
     setStarPrompt(true)
-  }, [allDone, boardKey, canCheck, checklistReady, requestReady, requestStatus, savedItems, today.iso])
+  }, [allDone, boardKey, canCheck, checklistReady, requestItemIds, requestReady, savedItems, today.iso])
 
   useEffect(() => {
     if (!checklistReady || !canCheck || weeklyPrompt) return
@@ -739,15 +749,27 @@ export default function HabitPage({ boardKey, userId }) {
     setBusy(true)
     setError('')
     try {
-      const { error: requestError } = await supabase.from('habit_star_requests').upsert({
+      const itemIds = savedItems.map((item) => item.id)
+      const payload = {
         board: boardKey,
         request_date: today.iso,
         status: 'pending',
         requested_by: userId,
+        item_ids: itemIds,
         updated_at: new Date().toISOString(),
-      })
+      }
+      const withIds = await supabase.from('habit_star_requests').upsert(payload)
+      const requestError = withIds.error
+        ? (await supabase.from('habit_star_requests').upsert({
+            board: boardKey,
+            request_date: today.iso,
+            status: 'pending',
+            requested_by: userId,
+            updated_at: new Date().toISOString(),
+          })).error
+        : null
       if (requestError) throw requestError
-      setRequestStatus('pending')
+      setRequestItemIds(itemIds)
       setStarPrompt(false)
     } catch (err) {
       setError(err.message || '별 요청에 실패했습니다.')
